@@ -1,0 +1,9 @@
+{
+  "appId": "br.com.rodanolucro.motoboy",
+  "appName": "Roda no Lucro Motoboy",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
