@@ -1,0 +1,12 @@
+{
+  "name": "Roda no Lucro Motoboy",
+  "short_name": "Roda no Lucro",
+  "description": "Controle de custos, corridas e lucro líquido para motoboys.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f5",
+  "theme_color": "#101820",
+  "lang": "pt-BR",
+  "icons": []
+}
