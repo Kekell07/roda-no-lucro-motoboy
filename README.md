@@ -1,16 +1,21 @@
 # Roda no Lucro Motoboy
 
-Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro líquido por corrida e por período.
+Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro líquido por turno.
 
-## Recursos
-- Cálculo de combustível, óleo e manutenção por quilômetro.
+## Recursos incluídos
+- Cálculo de gasolina, óleo e manutenção por quilômetro.
 - Histórico diário e resumo mensal.
 - Fechamento pronto para compartilhar no WhatsApp.
-- Exportação e backup dos dados.
-- Preparação para compilação Android via GitHub Actions.
+- Exportação CSV e backup JSON.
+- Configurações editáveis para cada moto.
+- Funcionamento offline após o primeiro carregamento.
+- Tela comercial com planos Grátis, Pro e Diamante.
 
-## Compilação
-O workflow Android será configurado em `.github/workflows/android-apk.yml`.
+## Compilação Android
+O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** no GitHub para acompanhar a compilação e baixar o artefato `roda-no-lucro-motoboy-apk-debug` quando a execução terminar.
 
 ## Monetização
-Os planos Pro, Premium e Diamante são apresentados como opções comerciais. A cobrança real e a validação de compras precisam de integração de pagamentos antes de serem ativadas.
+Os planos são exibidos no aplicativo, mas compras e cobranças ainda não estão ativas. Antes da publicação comercial, integrar Google Play Billing, validação de compras e restauração de assinaturas.
+
+## Dados e privacidade
+Os registros ficam armazenados localmente no aparelho. Não há conta nem sincronização em nuvem nesta versão. Faça backups periódicos.
