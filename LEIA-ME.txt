@@ -1,0 +1,16 @@
+RODA NO LUCRO MOTOBOY - VERSAO 1.0
+
+- Cadastro de fechamento por turno: data, km, faturamento e observacoes.
+- Calculo estimado de gasolina, oleo, manutencao, custos totais, lucro liquido e lucro por km.
+- Resumo do mes e historico de turnos.
+- Copia do fechamento no formato de WhatsApp.
+- Exportacao CSV e backup JSON.
+- Configuracoes editaveis de preco do combustivel, consumo e reservas por km.
+- PWA instalavel e cache offline apos primeira abertura online.
+- Projeto Capacitor e GitHub Actions para APK Android de teste.
+
+PADROES: gasolina R$ 6,40/L; consumo 21 km/L; oleo R$ 0,035/km; manutencao R$ 0,144/km.
+
+MONETIZACAO: Gratis, Pro R$ 9,90/mes ou R$ 99,90/ano, Diamante R$ 149,90 pagamento unico. A tela comercial existe, mas a cobranca ainda nao esta ativa. Antes de cobrar, integrar Google Play Billing, validacao e restauracao de compras.
+
+Os dados ficam no armazenamento local do aparelho. Use Backup regularmente.
