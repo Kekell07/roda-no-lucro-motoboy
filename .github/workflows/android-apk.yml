@@ -26,6 +26,8 @@ jobs:
         run: |
           mkdir -p www
           cp index.html style.css app.js manifest.webmanifest icon.svg www/
+      - name: Validar sintaxe JavaScript
+        run: node --check www/app.js
       - name: Criar projeto Android
         run: npx cap add android
       - name: Sincronizar aplicativo
