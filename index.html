@@ -36,6 +36,12 @@
  </div>
  <div class="weather-credit">Previsão fornecida por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Consulte novamente antes de iniciar o turno.</div>
 </section>
+<section class="panel account-panel" id="accountSection">
+ <div class="section-head"><div><span class="step">👤</span><h2>Sua conta</h2></div><span class="account-state" id="accountState">Não conectado</span></div>
+ <p class="account-copy">Crie sua conta ou entre para vincular sua compra Premium e restaurar o acesso em outro aparelho.</p>
+ <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
+ <p class="account-note" id="accountNote" role="status">O histórico de corridas continua salvo neste aparelho. A conta será usada para recuperar o Premium.</p>
+</section>
 <section class="panel plans-panel" id="plansSection">
  <div class="section-head"><div><span class="step">04</span><h2>Planos</h2></div><span class="plan-note">Você escolhe</span></div>
  <p class="plans-intro">Use o Roda no Lucro gratuitamente ou escolha o Premium para apoiar o projeto e usar o app sem anúncios.</p>
@@ -57,6 +63,6 @@
 <div class="field"><label for="oilPerKm">Reserva de óleo (R$/km)</label><input id="oilPerKm" type="number" min="0" step="0.001" required></div>
 <div class="field"><label for="maintenancePerKm">Reserva de manutenção (R$/km)</label><input id="maintenancePerKm" type="number" min="0" step="0.001" required></div>
 <div class="modal-actions"><button type="button" class="secondary-btn" id="resetSettings">Restaurar padrão</button><button class="primary-btn" type="submit">Salvar configurações</button></div></form></section></div>
-<div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop" id="accountModal" hidden><section class="modal account-modal"><div class="section-head"><div><span class="step">👤</span><h2 id="accountModalTitle">Sua conta</h2></div><button class="icon-btn" id="accountCloseBtn" type="button">✕</button></div><div class="account-mode"><button type="button" id="accountLoginMode" class="active">Entrar</button><button type="button" id="accountSignupMode">Criar conta</button></div><form id="accountForm"><div class="field"><label for="accountEmail">E-mail</label><input id="accountEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label for="accountPassword">Senha</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></div><div class="field" id="accountConfirmWrap" hidden><label for="accountPasswordConfirm">Confirme a senha</label><input id="accountPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div><label class="show-password"><input id="accountShowPassword" type="checkbox"> Mostrar senha</label><button class="primary-btn" id="accountSubmitBtn" type="submit">Entrar</button></form><button class="text-btn reset-password-btn" id="accountForgotBtn" type="button">Esqueci minha senha</button><p class="account-note" id="accountModalNote" role="status"></p></section></div><div class="toast" id="toast" role="status"></div>
 <script src="app.js"></script>
 </body></html>
