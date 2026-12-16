@@ -9,7 +9,7 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - Exportação CSV e backup JSON.
 - Configurações editáveis para cada moto.
 - Funcionamento offline após o primeiro carregamento.
-- Tela comercial com planos Grátis, Pro e Diamante.
+- Tela comercial com planos Grátis e Premium.
 
 ## Compilação Android
 O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** no GitHub para acompanhar a compilação e baixar o artefato `roda-no-lucro-motoboy-apk-debug` quando a execução terminar.
@@ -24,7 +24,7 @@ Os registros ficam armazenados localmente no aparelho. Não há conta nem sincro
 ## Planos e publicidade (em preparação)
 - Plano Grátis: recursos essenciais e publicidade em banner discreto, somente após integração e aprovação do SDK.
 - Plano Premium: experiência sem anúncios.
-- A compra Premium ainda não está habilitada. Não há desbloqueio local/falso; o acesso deverá depender de validação segura do pagamento.
+- Premium: R$ 14,90 em pagamento único. A compra ainda não está habilitada. Não há desbloqueio local/falso; o acesso deverá depender de validação segura do pagamento.
 - Nenhum anúncio intersticial, pop-up ou anúncio sobreposto deve ser usado.
 - Antes de ativar anúncios: criar conta AdMob, cadastrar o app, configurar consentimento e política de privacidade, inserir App ID e unidade de anúncio reais, e testar com IDs oficiais de teste.
 - Antes de comercializar a previsão do tempo, confirmar licença comercial do fornecedor de dados meteorológicos.
