@@ -129,13 +129,13 @@ $('accountForm').addEventListener('submit',async e=>{
  try{
   if(accountMode==='signup'){
    const data=await authRequest('signup',{email,password});
-   if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();closeAccount();toast('Conta criada com sucesso.')}
+   if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();updatePremiumUI();closeAccount();toast('Conta criada com sucesso.')}
    else{setModalNote('Conta criada. Verifique seu e-mail e confirme o cadastro antes de entrar.')}
   }else{
    const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:authHeaders(),body:JSON.stringify({email,password})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'E-mail ou senha inválidos.');
-   authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();closeAccount();toast('Login realizado.');
+   authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();updatePremiumUI();closeAccount();toast('Login realizado.');
   }
  }catch(err){setModalNote(err.message)}
  finally{$('accountSubmitBtn').disabled=false}
@@ -145,7 +145,7 @@ $('accountForgotBtn').onclick=async()=>{
  try{await authRequest('recover',{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
  catch(err){setModalNote(err.message)}
 };
-$('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();toast('Você saiu da conta.')};
+$('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();updatePremiumUI();toast('Você saiu da conta.')};
 const premiumBtn=$('premiumBtn');
 let currentPaymentId=null,paymentPoll=null;
 function showPayment(message){$('pixPanel').hidden=false;$('pixStatus').textContent=message}
