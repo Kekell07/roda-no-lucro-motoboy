@@ -47,9 +47,17 @@
  <p class="plans-intro">Use o Roda no Lucro gratuitamente ou escolha o Premium para apoiar o projeto e usar o app sem anúncios.</p>
  <div class="plans-grid plans-grid-two">
   <article class="plan-card free-plan"><div class="plan-kicker">PARA COMEÇAR</div><h3>Grátis</h3><div class="plan-price">R$ 0 <small>/ sempre</small></div><ul><li>Calculadora de custos e lucro</li><li>Fechamentos e histórico</li><li>Resumo mensal</li><li>Previsão de chuva</li><li>Com publicidade discreta</li></ul><span class="plan-current">Plano gratuito</span></article>
-  <article class="plan-card premium-plan"><div class="plan-kicker">EXPERIÊNCIA SEM ANÚNCIOS</div><h3>⭐ Premium</h3><div class="plan-price">R$ 14,90</div><div class="annual-price">Pagamento único · sem mensalidade</div><ul><li>Tudo do plano Grátis</li><li>Nenhum anúncio no aplicativo</li><li>Apoio ao desenvolvimento</li></ul><button class="plan-btn premium-btn" id="premiumBtn" type="button">Conhecer o Premium</button></article>
+  <article class="plan-card premium-plan"><div class="plan-kicker">EXPERIÊNCIA SEM ANÚNCIOS</div><h3>⭐ Premium</h3><div class="plan-price">R$ 14,90</div><div class="annual-price">Pagamento único · sem mensalidade</div><ul><li>Tudo do plano Grátis</li><li>Nenhum anúncio no aplicativo</li><li>Apoio ao desenvolvimento</li></ul><button class="plan-btn premium-btn" id="premiumBtn" type="button">Comprar Premium por R$ 14,90</button></article>
  </div>
- <div class="billing-notice"><strong>Transparência:</strong> a opção Premium ainda não está à venda. O pagamento e a liberação serão configurados depois, sem simular uma compra nesta versão.</div>
+ <div class="billing-notice" id="premiumBillingNotice">Pagamento único de R$ 14,90. A liberação depende da confirmação do PagBank.</div>
+ <section class="pix-panel" id="pixPanel" hidden>
+  <h3>Pagamento via Pix</h3><p id="pixStatus" role="status">Gerando cobrança...</p>
+  <img id="pixQrImage" alt="QR Code Pix" hidden>
+  <label for="pixCopyPaste">Pix copia e cola</label>
+  <textarea id="pixCopyPaste" rows="4" readonly placeholder="O código Pix aparecerá aqui"></textarea>
+  <div class="pix-actions"><button class="secondary-btn" id="pixCopyBtn" type="button">Copiar Pix</button><button class="secondary-btn" id="pixCheckBtn" type="button">Já paguei</button></div>
+  <small id="pixExpires"></small>
+ </section>
 </section>
 <section class="summary-grid"><article class="mini-card"><span>Este mês</span><strong id="monthNet">R$ 0,00</strong><small>Lucro líquido</small></article><article class="mini-card"><span>Quilometragem</span><strong id="monthKm">0 km</strong><small>Este mês</small></article><article class="mini-card"><span>Custos totais</span><strong id="monthCosts">R$ 0,00</strong><small>Este mês</small></article></section>
 <section class="panel history-panel"><div class="section-head"><div><span class="step">02</span><h2>Histórico</h2></div><div><button class="text-btn" id="backupBtn">Backup</button> <button class="text-btn" id="exportBtn">Exportar CSV</button></div></div><div id="historyList" class="history-list"><div class="empty">Seus fechamentos salvos aparecerão aqui.</div></div></section>
