@@ -29,14 +29,13 @@ async function loadWeather(lat,lon,place){
   $('weatherPlace').textContent=place;
   $('weatherHeadline').textContent=weatherIcon(current.weather_code)+' '+weatherDescription(current.weather_code);
   $('weatherCurrentDetails').textContent=Math.round(current.temperature_2m)+'°C · sensação '+Math.round(current.apparent_temperature)+'°C · vento '+Math.round(current.wind_speed_10m)+' km/h';
-  const nowChance=hourly.precipitation_probability?.[0]??0;
+  const now=new Date();const startIndex=Math.max(0,hourly.time.findIndex(t=>new Date(t)>=now));const nowChance=hourly.precipitation_probability?.[startIndex]??0;
   $('weatherNowChance').textContent=nowChance+'%';
-  const now=new Date();let nextRain=-1;
+  let nextRain=-1;
   for(let i=0;i<hourly.time.length;i++){if(new Date(hourly.time[i])>=now&&Number(hourly.precipitation_probability[i]||0)>=40){nextRain=i;break}}
   const rain=$('rainWindow');
   if(nextRain>=0){rain.textContent='☔ Atenção: há chance de chuva a partir de '+weatherTime(hourly.time[nextRain])+'. Probabilidade prevista: '+hourly.precipitation_probability[nextRain]+'%.';rain.classList.add('rain-alert')}
   else{rain.textContent='✓ Sem sinal de chuva significativa nas próximas horas.';rain.classList.remove('rain-alert')}
-  const startIndex=Math.max(0,hourly.time.findIndex(t=>new Date(t)>=now));
   $('hourlyForecast').innerHTML=hourly.time.slice(startIndex,startIndex+12).map((time,i)=>{const n=startIndex+i,p=hourly.precipitation_probability[n]??0;return '<div class="hour-item"><span>'+weatherTime(time)+'</span><strong>'+weatherIcon(hourly.weather_code[n])+'</strong><b>'+p+'%</b><small>'+Math.round(hourly.temperature_2m[n])+'°</small></div>'}).join('');
   $('dailyForecast').innerHTML=daily.time.map((day,i)=>'<div class="day-item"><span>'+weatherDay(day)+'</span><strong>'+weatherIcon(daily.weather_code[i])+'</strong><span>'+Math.round(daily.temperature_2m_min[i])+'° / '+Math.round(daily.temperature_2m_max[i])+'°</span><b>'+daily.precipitation_probability_max[i]+'% chuva</b></div>').join('');
   $('weatherUpdated').textContent='Atualizado às '+weatherTime(current.time);
