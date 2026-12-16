@@ -147,6 +147,57 @@ $('accountForgotBtn').onclick=async()=>{
 };
 $('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();toast('Você saiu da conta.')};
 const premiumBtn=$('premiumBtn');
-if(premiumBtn)premiumBtn.addEventListener('click',()=>{if(!authSession?.access_token)openAccount();else toast('O Pix será habilitado após a integração segura do pagamento.')});
+let currentPaymentId=null,paymentPoll=null;
+function showPayment(message){$('pixPanel').hidden=false;$('pixStatus').textContent=message}
+function stopPaymentPoll(){if(paymentPoll){clearInterval(paymentPoll);paymentPoll=null}}
+async function refreshPayment(){
+ if(!authSession?.access_token||!currentPaymentId)return;
+ try{
+  const response=await fetch(SUPABASE_URL+'/rest/v1/rnl_pix_payments?select=status&id=eq.'+encodeURIComponent(currentPaymentId),{headers:authHeaders(authSession.access_token)});
+  if(!response.ok)return;
+  const rows=await response.json();
+  if(rows?.[0]?.status==='paid'){
+   stopPaymentPoll();await checkPremium();updatePremiumUI();
+   $('pixStatus').textContent='Pagamento confirmado! O Premium está ativo nesta conta.';
+   toast('Premium liberado!');
+  }
+ }catch{}
+}
+function updatePremiumUI(){
+ if(premiumActive){
+  premiumBtn.textContent='Premium ativo ✓';premiumBtn.disabled=true;
+  $('premiumBillingNotice').textContent='Sua conta tem Premium ativo. O acesso poderá ser restaurado ao entrar novamente neste aparelho ou em outro.';
+  $('adContainer').hidden=true;
+ }else{
+  premiumBtn.textContent='Comprar Premium por R$ 14,90';premiumBtn.disabled=false;
+ }
+}
+async function beginPix(){
+ if(!authSession?.access_token){openAccount();return}
+ if(premiumActive){toast('Seu Premium já está ativo.');return}
+ premiumBtn.disabled=true;premiumBtn.textContent='Gerando Pix...';
+ showPayment('Conectando ao PagBank...');
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/rnl-create-pix',{
+   method:'POST',headers:{...authHeaders(authSession.access_token)},body:JSON.stringify({})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Não foi possível gerar o Pix.');
+  currentPaymentId=data.payment_id;
+  $('pixCopyPaste').value=data.pix_copy_paste||'';
+  $('pixQrImage').hidden=!data.qr_code_url;
+  if(data.qr_code_url)$('pixQrImage').src=data.qr_code_url;
+  $('pixExpires').textContent='Válido até '+new Date(data.expires_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  showPayment('Pix gerado. Pague pelo aplicativo do seu banco. A confirmação é automática.');
+  stopPaymentPoll();paymentPoll=setInterval(refreshPayment,5000);
+ }catch(error){showPayment(error.message);premiumBtn.disabled=false;premiumBtn.textContent='Tentar novamente'}
+}
+if(premiumBtn)premiumBtn.addEventListener('click',beginPix);
+$('pixCopyBtn').addEventListener('click',async()=>{
+ const value=$('pixCopyPaste').value;if(!value)return;
+ try{await navigator.clipboard.writeText(value);toast('Pix copia e cola copiado!')}
+ catch{$('pixCopyPaste').select();document.execCommand('copy');toast('Pix copiado!')}
+});
+$('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
-updateAccountUI();restoreAuth();
+updateAccountUI();restoreAuth().then(updatePremiumUI);
