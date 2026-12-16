@@ -19,3 +19,15 @@ Os planos são exibidos no aplicativo, mas compras e cobranças ainda não estã
 
 ## Dados e privacidade
 Os registros ficam armazenados localmente no aparelho. Não há conta nem sincronização em nuvem nesta versão. Faça backups periódicos.
+
+
+## Planos e publicidade (em preparação)
+- Plano Grátis: recursos essenciais e publicidade em banner discreto, somente após integração e aprovação do SDK.
+- Plano Premium: experiência sem anúncios.
+- A compra Premium ainda não está habilitada. Não há desbloqueio local/falso; o acesso deverá depender de validação segura do pagamento.
+- Nenhum anúncio intersticial, pop-up ou anúncio sobreposto deve ser usado.
+- Antes de ativar anúncios: criar conta AdMob, cadastrar o app, configurar consentimento e política de privacidade, inserir App ID e unidade de anúncio reais, e testar com IDs oficiais de teste.
+- Antes de comercializar a previsão do tempo, confirmar licença comercial do fornecedor de dados meteorológicos.
+
+## Backups
+Criar um ZIP completo do repositório a cada atualização importante e anexá-lo à conversa com versão/data e commit correspondente.
