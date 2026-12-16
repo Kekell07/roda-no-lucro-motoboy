@@ -69,11 +69,84 @@ $('exportBtn').onclick=()=>{if(!trips.length){toast('Ainda não há fechamentos'
 $('backupBtn').onclick=()=>{const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-const premiumBtn=$('premiumBtn');
-if(premiumBtn)premiumBtn.addEventListener('click',()=>toast('Premium ainda não está disponível para compra.'));
-const premiumActive=false; // Só ativar após validação segura do pagamento.
-const adContainer=$('adContainer');
-if(adContainer&&!premiumActive){
-  // O espaço fica oculto até a integração oficial do SDK de anúncios e a aprovação da conta.
-  adContainer.hidden=true;
+
+const SUPABASE_URL='https://fdzxdkhzcyeigqqunnji.supabase.co';
+const SUPABASE_KEY='sb_publishable_VCK1bl2xmpV67f1SG-TlSA_gpUXYk1T';
+const AUTH_STORE='rnl_auth_session';
+let authSession=readStore(AUTH_STORE,null);
+let accountMode='login';
+let premiumActive=false;
+function authHeaders(token){return {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(token||SUPABASE_KEY),'Content-Type':'application/json'}}
+async function authRequest(path,body){
+ const response=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'Não foi possível concluir. Confira os dados.');
+ return data;
 }
+function updateAccountUI(){
+ const logged=!!authSession?.access_token;
+ $('accountState').textContent=logged?(authSession.user?.email||'Conectado'):'Não conectado';
+ $('accountOpenBtn').hidden=logged;$('accountLogoutBtn').hidden=!logged;
+ $('accountNote').textContent=logged?'Conta conectada. O Premium desta conta poderá ser restaurado após validação do pagamento.':'O histórico continua salvo neste aparelho. A conta será usada para recuperar o Premium.';
+}
+function setModalNote(msg){$('accountModalNote').textContent=msg}
+function setAccountMode(mode){
+ accountMode=mode;const signup=mode==='signup';
+ $('accountSignupMode').classList.toggle('active',signup);$('accountLoginMode').classList.toggle('active',!signup);
+ $('accountConfirmWrap').hidden=!signup;$('accountPasswordConfirm').required=signup;
+ $('accountPassword').autocomplete=signup?'new-password':'current-password';
+ $('accountModalTitle').textContent=signup?'Criar sua conta':'Entrar na conta';
+ $('accountSubmitBtn').textContent=signup?'Criar conta':'Entrar';
+ $('accountForgotBtn').hidden=signup;setModalNote('');
+}
+function openAccount(){$('accountModal').hidden=false;setAccountMode('login')}
+function closeAccount(){$('accountModal').hidden=true}
+async function checkPremium(){
+ premiumActive=false;
+ if(!authSession?.access_token)return;
+ try{
+  const response=await fetch(SUPABASE_URL+'/rest/v1/rnl_entitlements?select=premium_active&user_id=eq.'+encodeURIComponent(authSession.user.id),{headers:authHeaders(authSession.access_token)});
+  if(response.ok){const rows=await response.json();premiumActive=!!rows?.[0]?.premium_active}
+ }catch{}
+}
+async function restoreAuth(){
+ if(!authSession?.refresh_token){updateAccountUI();return}
+ try{
+  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:authSession.refresh_token})});
+  if(!response.ok)throw new Error('Sessão expirada');
+  authSession=await response.json();localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));await checkPremium();
+ }catch{authSession=null;localStorage.removeItem(AUTH_STORE)}
+ updateAccountUI();
+}
+$('accountOpenBtn').onclick=openAccount;$('accountCloseBtn').onclick=closeAccount;
+$('accountModal').addEventListener('click',e=>{if(e.target===$('accountModal'))closeAccount()});
+$('accountLoginMode').onclick=()=>setAccountMode('login');$('accountSignupMode').onclick=()=>setAccountMode('signup');
+$('accountShowPassword').onchange=e=>{$('accountPassword').type=e.target.checked?'text':'password';$('accountPasswordConfirm').type=e.target.checked?'text':'password'};
+$('accountForm').addEventListener('submit',async e=>{
+ e.preventDefault();const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ if(accountMode==='signup'&&password!==$('accountPasswordConfirm').value){setModalNote('As senhas não coincidem.');return}
+ $('accountSubmitBtn').disabled=true;setModalNote('Aguarde...');
+ try{
+  if(accountMode==='signup'){
+   const data=await authRequest('signup',{email,password});
+   if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();closeAccount();toast('Conta criada com sucesso.')}
+   else{setModalNote('Conta criada. Verifique seu e-mail e confirme o cadastro antes de entrar.')}
+  }else{
+   const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:authHeaders(),body:JSON.stringify({email,password})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'E-mail ou senha inválidos.');
+   authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();closeAccount();toast('Login realizado.');
+  }
+ }catch(err){setModalNote(err.message)}
+ finally{$('accountSubmitBtn').disabled=false}
+});
+$('accountForgotBtn').onclick=async()=>{
+ const email=$('accountEmail').value.trim();if(!email){setModalNote('Digite seu e-mail primeiro.');return}
+ try{await authRequest('recover',{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
+ catch(err){setModalNote(err.message)}
+};
+$('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();toast('Você saiu da conta.')};
+const premiumBtn=$('premiumBtn');
+if(premiumBtn)premiumBtn.addEventListener('click',()=>{if(!authSession?.access_token)openAccount();else toast('O Pix será habilitado após a integração segura do pagamento.')});
+const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
+updateAccountUI();restoreAuth();
