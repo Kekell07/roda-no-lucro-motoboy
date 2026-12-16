@@ -19,6 +19,23 @@
   <button class="primary-btn" type="submit">＋ Salvar fechamento</button>
  </form>
 </section>
+
+<section class="panel weather-panel" id="weatherSection">
+ <div class="section-head"><div><span class="step">☔</span><h2>Previsão de chuva</h2></div><span class="weather-updated" id="weatherUpdated">Consulte antes de sair</span></div>
+ <p class="weather-intro">Veja a previsão da sua região para planejar seus turnos e evitar surpresas na rua.</p>
+ <div class="weather-controls">
+  <button class="primary-btn weather-location-btn" id="weatherLocationBtn" type="button">⌖ Usar minha localização</button>
+  <div class="weather-city-row"><input id="weatherCity" type="search" placeholder="Ou digite sua cidade" aria-label="Cidade para previsão do tempo"><button class="secondary-btn" id="weatherCityBtn" type="button">Buscar</button></div>
+ </div>
+ <div class="weather-status" id="weatherStatus" role="status">Ative sua localização ou pesquise uma cidade para consultar a previsão.</div>
+ <div id="weatherResults" hidden>
+  <div class="weather-current"><div><span class="weather-place" id="weatherPlace"></span><strong id="weatherHeadline">--</strong><small id="weatherCurrentDetails"></small></div><div class="weather-prob"><strong id="weatherNowChance">--%</strong><span>chance de chuva agora</span></div></div>
+  <div class="rain-window" id="rainWindow"></div>
+  <h3 class="weather-subtitle">Próximas 12 horas</h3><div class="hourly-forecast" id="hourlyForecast"></div>
+  <h3 class="weather-subtitle">Próximos 7 dias</h3><div class="daily-forecast" id="dailyForecast"></div>
+ </div>
+ <div class="weather-credit">Previsão fornecida por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Consulte novamente antes de iniciar o turno.</div>
+</section>
 <section class="panel plans-panel" id="plansSection">
  <div class="section-head"><div><span class="step">04</span><h2>Planos e benefícios</h2></div><span class="plan-note">Escolha como evoluir</span></div>
  <p class="plans-intro">Comece grátis. Quando quiser mais controle, desbloqueie ferramentas para acompanhar seu lucro.</p>
