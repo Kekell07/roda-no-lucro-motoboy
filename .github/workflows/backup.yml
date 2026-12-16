@@ -1,0 +1,29 @@
+name: Backup do projeto
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+      - name: Criar pacote de backup
+        run: |
+          mkdir -p backup
+          git archive --format=zip --output=backup/roda-no-lucro-motoboy.zip HEAD
+          printf 'Projeto: Roda no Lucro Motoboy\nCommit: %s\nData UTC: %s\n' "$GITHUB_SHA" "$(date -u +'%Y-%m-%d %H:%M:%S')" > backup/LEIA-ME-BACKUP.txt
+          cd backup
+          zip -q -u roda-no-lucro-motoboy.zip LEIA-ME-BACKUP.txt
+      - name: Disponibilizar backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: roda-no-lucro-backup-${{ github.run_number }}
+          path: backup/roda-no-lucro-motoboy.zip
+          retention-days: 90
