@@ -157,9 +157,14 @@ async function refreshPayment(){
   if(!response.ok)return;
   const rows=await response.json();
   if(rows?.[0]?.status==='paid'){
-   stopPaymentPoll();await checkPremium();updatePremiumUI();
-   $('pixStatus').textContent='Pagamento confirmado! O Premium está ativo nesta conta.';
-   toast('Premium liberado!');
+   await checkPremium();updatePremiumUI();
+   if(premiumActive){
+    stopPaymentPoll();
+    $('pixStatus').textContent='Pagamento confirmado! O Premium está ativo nesta conta.';
+    toast('Premium liberado!');
+   }else{
+    $('pixStatus').textContent='Pagamento confirmado. Estamos concluindo a liberação do Premium. Aguarde alguns instantes.';
+   }
   }
  }catch{}
 }
