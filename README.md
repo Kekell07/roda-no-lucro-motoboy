@@ -18,7 +18,12 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** no GitHub para acompanhar a compilação e baixar o artefato `roda-no-lucro-motoboy-apk-debug` quando a execução terminar.
 
 ## Monetização
-Os planos são exibidos no aplicativo, mas compras e cobranças ainda não estão ativas. Antes da publicação comercial, integrar Google Play Billing, validação de compras e restauração de assinaturas.
+- Premium de R$ 14,90 em pagamento único, via Pix PagBank em ambiente Sandbox.
+- Edge Functions `rnl-create-pix` e `rnl-pagbank-webhook` implantadas no Supabase.
+- O webhook consulta o pedido diretamente no PagBank antes de liberar o Premium; o cliente não consegue conceder Premium alterando dados locais.
+- Para ativar os testes, configurar o segredo `PAGBANK_ACCESS_TOKEN` no Supabase com uma credencial Sandbox. A integração permanece em Sandbox até autorização explícita para produção.
+- O fluxo de Pix ainda precisa de teste real no Sandbox, incluindo confirmação automática e restauração em outro aparelho.
+- Para publicação na Play Store, revisar a política de pagamentos digitais e decidir a integração Google Play Billing antes de habilitar Pix na versão distribuída pela loja.
 
 ## Dados e privacidade
 Os fechamentos e configurações continuam armazenados localmente no aparelho. A conta Roda no Lucro usa Supabase Auth e é separada das tabelas do Nossa Casa. O login permite associar a futura compra Premium à conta, mas não sincroniza o histórico de corridas entre aparelhos nesta etapa. Faça backups periódicos.
