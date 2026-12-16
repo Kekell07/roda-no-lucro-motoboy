@@ -69,4 +69,11 @@ $('exportBtn').onclick=()=>{if(!trips.length){toast('Ainda não há fechamentos'
 $('backupBtn').onclick=()=>{const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-document.querySelectorAll('[data-plan]').forEach(button=>button.addEventListener('click',()=>{const plan=button.dataset.plan;toast(`${plan}: cobrança será ativada após configurar o Google Play.`)}));
+const premiumBtn=$('premiumBtn');
+if(premiumBtn)premiumBtn.addEventListener('click',()=>toast('Premium ainda não está disponível para compra.'));
+const premiumActive=false; // Só ativar após validação segura do pagamento.
+const adContainer=$('adContainer');
+if(adContainer&&!premiumActive){
+  // O espaço fica oculto até a integração oficial do SDK de anúncios e a aprovação da conta.
+  adContainer.hidden=true;
+}
