@@ -10,7 +10,7 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - Configurações editáveis para cada moto.
 - Funcionamento offline após o primeiro carregamento.
 - Tela comercial com planos Grátis e Premium.
-- Cadastro e login por e-mail e opção de autenticação Google.
+- Cadastro, login e recuperação de senha por e-mail.
 - Confirmação de e-mail, mostrar/ocultar senha e recuperação de senha.
 - Conta gratuita para todos; recursos Premium liberados somente após confirmação de compra e vinculados à conta.
 - Sincronização de histórico, configurações, turno ativo e exclusões entre aparelhos, mantendo cópia local para uso offline.
@@ -22,7 +22,6 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - A tabela `rnl_user_data` guarda o snapshot sincronizado por usuário. O aparelho mantém a cópia local e envia alterações quando há conexão.
 - A migração `20261217041000_rnl_cloud_user_data_sync.sql` cria a tabela de sincronização.
 - Adicionar `rodanolucro://auth/callback` às Redirect URLs permitidas no Supabase Auth.
-- Para login Google, habilitar Google em Authentication > Providers no Supabase, criar OAuth Client ID/Secret no Google Cloud e cadastrar o callback do Supabase como URI de redirecionamento autorizado. O botão do app depende dessas credenciais e da configuração do provedor.
 - O segredo privado `PAGBANK_ACCESS_TOKEN` precisa ser cadastrado no projeto novo para ativar o Pix Sandbox.
 - As contas antigas não foram copiadas; a autenticação nova começa separada.
 
