@@ -201,7 +201,7 @@ async function syncCloudData(){
   const marker=localStorage.getItem(cloudSyncKey(authSession.user.id));
   let snapshot=localSnapshot();
   if(remote){
-   const localHasContent=trips.length>0||!!activeShift;
+   const localHasContent=trips.length>0||!!activeShift||JSON.stringify(settings)!==JSON.stringify(defaults)||weatherEnabled!==true||readStore('rnl_deleted_trip_ids',[]).length>0;
    const localChangedAt=Date.parse(snapshot.updatedAt)||0,remoteChangedAt=Date.parse(rows[0].updated_at||remote.updatedAt||'')||0;
    if((!marker&&localHasContent)||(marker&&localChangedAt>remoteChangedAt)){
     const deleted=new Set([...(remote.deletedIds||[]),...(snapshot.deletedIds||[])].map(String));
