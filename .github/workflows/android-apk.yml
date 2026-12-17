@@ -77,3 +77,5 @@ jobs:
           name: roda-no-lucro-motoboy-apk-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Build acionado para a revisao da navegacao por abas.
