@@ -7,7 +7,24 @@
 <body>
 <header class="topbar"><div class="brand"><div class="brand-icon">🏍️</div><div><strong>RODA NO LUCRO</strong><small>MOTOBOY</small></div></div><button class="icon-btn" id="settingsBtn" aria-label="Configurações">⚙</button></header>
 <main><div class="tab-page active" id="tab-home" data-page="home"><section class="hero"><div class="eyebrow">CONTROLE DE CORRIDAS</div><h1>Seu corre.<br><span>Suas contas no controle.</span></h1><p>Descubra quanto custa rodar e quanto realmente sobra.</p></section>
-<section class="panel form-panel">
+<section class="panel shift-panel" id="shiftPanel">
+ <div class="section-head"><div><span class="step">▶</span><h2>Meu turno</h2></div><span class="shift-state" id="shiftState">Não iniciado</span></div>
+ <div id="shiftStartArea">
+  <p class="shift-copy">Registre o km do painel antes de sair. O aplicativo guarda esse número mesmo quando você fecha a tela.</p>
+  <div class="field"><label for="shiftStartKm">Hodômetro inicial (km)</label><input id="shiftStartKm" type="number" min="0" step="0.1" placeholder="Ex.: 45210.5"></div>
+  <div class="shift-actions"><button class="primary-btn" id="startShiftBtn" type="button">Iniciar turno</button><button class="secondary-btn premium-photo-btn" id="startPhotoBtn" type="button" hidden>📷 Foto do painel</button></div>
+ </div>
+ <div id="shiftActiveArea" hidden>
+  <div class="shift-started"><span>Turno iniciado com</span><strong id="shiftStartedKm">0 km</strong><small id="shiftStartedAt"></small></div>
+  <p class="shift-copy">Seu km inicial está salvo. Ao voltar, informe o km final e o faturamento para encerrar.</p>
+  <div class="field"><label for="shiftEndKm">Hodômetro final (km)</label><input id="shiftEndKm" type="number" min="0" step="0.1" placeholder="Ex.: 45286.2"></div>
+  <div class="field"><label for="shiftRevenue">Faturamento do turno (R$)</label><input id="shiftRevenue" type="number" min="0" step="0.01" placeholder="Ex.: 145.00"></div>
+  <div class="shift-actions"><button class="primary-btn" id="finishShiftBtn" type="button">Encerrar e salvar turno</button><button class="secondary-btn premium-photo-btn" id="endPhotoBtn" type="button" hidden>📷 Foto do painel</button></div>
+ </div>
+ <input id="shiftPhotoInput" type="file" accept="image/*" capture="environment" hidden>
+ <p class="shift-feedback" id="shiftFeedback" role="status"></p>
+ <p class="premium-hint" id="shiftPremiumHint">No Premium, você também poderá registrar o painel por foto.</p>
+</section><section class="panel form-panel">
  <div class="section-head"><div><span class="step">01</span><h2>Novo fechamento</h2></div><span class="today" id="todayLabel"></span></div>
  <form id="tripForm">
   <div class="field"><label for="date">Data</label><input id="date" type="date" required></div>
@@ -61,7 +78,7 @@
  <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
  <p class="account-note" id="accountNote" role="status">O histórico de corridas continua salvo neste aparelho. A conta será usada para recuperar o Premium.</p>
 </section>
-<section class="panel"><div class="section-head"><div><span class="step">03</span><h2>Custos da moto</h2></div><button class="text-btn" id="settingsBtn2">Editar</button></div><div class="settings-summary" id="settingsSummary"></div></section>
+<section class="panel preference-panel"><div class="section-head"><div><span class="step">☁</span><h2>Clima</h2></div></div><p class="account-copy">Escolha se deseja manter a previsão do tempo no aplicativo.</p><label class="preference-toggle"><span><strong>Mostrar previsão do tempo</strong><small>Exibe ou oculta a aba Clima.</small></span><input type="checkbox" id="weatherEnabled" checked></label></section><section class="panel"><div class="section-head"><div><span class="step">03</span><h2>Custos da moto</h2></div><button class="text-btn" id="settingsBtn2">Editar</button></div><div class="settings-summary" id="settingsSummary"></div></section>
 </div><section class="ad-container" id="adContainer" aria-label="Publicidade" hidden><span class="ad-label">PUBLICIDADE</span><div class="ad-content">Anúncio discreto</div></section>
 
 <footer>Roda no Lucro Motoboy <span>•</span> Seus dados ficam salvos neste aparelho.</footer>
@@ -72,6 +89,6 @@
 <div class="field"><label for="oilPerKm">Reserva de óleo (R$/km)</label><input id="oilPerKm" type="number" min="0" step="0.001" required></div>
 <div class="field"><label for="maintenancePerKm">Reserva de manutenção (R$/km)</label><input id="maintenancePerKm" type="number" min="0" step="0.001" required></div>
 <div class="modal-actions"><button type="button" class="secondary-btn" id="resetSettings">Restaurar padrão</button><button class="primary-btn" type="submit">Salvar configurações</button></div></form></section></div>
-<div class="modal-backdrop" id="accountModal" hidden><section class="modal account-modal"><div class="section-head"><div><span class="step">👤</span><h2 id="accountModalTitle">Sua conta</h2></div><button class="icon-btn" id="accountCloseBtn" type="button">✕</button></div><div class="account-mode"><button type="button" id="accountLoginMode" class="active">Entrar</button><button type="button" id="accountSignupMode">Criar conta</button></div><form id="accountForm"><div class="field"><label for="accountEmail">E-mail</label><input id="accountEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label for="accountPassword">Senha</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></div><div class="field" id="accountConfirmWrap" hidden><label for="accountPasswordConfirm">Confirme a senha</label><input id="accountPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div><label class="show-password"><input id="accountShowPassword" type="checkbox"> Mostrar senha</label><button class="primary-btn" id="accountSubmitBtn" type="submit">Entrar</button></form><button class="text-btn reset-password-btn" id="accountForgotBtn" type="button">Esqueci minha senha</button><p class="account-note" id="accountModalNote" role="status"></p></section></div><div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop" id="accountModal" hidden><section class="modal account-modal"><div class="section-head"><div><span class="step">👤</span><h2 id="accountModalTitle">Sua conta</h2></div><button class="icon-btn" id="accountCloseBtn" type="button">✕</button></div><div class="account-mode"><button type="button" id="accountLoginMode" class="active">Entrar</button><button type="button" id="accountSignupMode">Criar conta</button></div><form id="accountForm"><div class="field"><label for="accountEmail">E-mail</label><input id="accountEmail" type="email" autocomplete="email" required placeholder="voce@email.com"></div><div class="field"><label for="accountPassword">Senha</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></div><div class="field" id="accountConfirmWrap" hidden><label for="accountPasswordConfirm">Confirme a senha</label><input id="accountPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite a senha novamente"></div><label class="show-password"><input id="accountShowPassword" type="checkbox"> Mostrar senha</label><button class="primary-btn" id="accountSubmitBtn" type="submit">Entrar</button></form><button class="text-btn reset-password-btn" id="accountForgotBtn" type="button">Redefinir senha</button><div class="field" id="recoveryPasswordWrap" hidden><label for="recoveryPassword">Nova senha</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></div><div class="field" id="recoveryPasswordConfirmWrap" hidden><label for="recoveryPasswordConfirm">Confirme a nova senha</label><input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Digite novamente"></div><button class="primary-btn" id="recoverySaveBtn" type="button" hidden>Salvar nova senha</button><p class="account-note" id="accountModalNote" role="status"></p></section></div><div class="toast" id="toast" role="status"></div>
 <script type="module" src="app.bundle.js"></script>
 </body></html>
