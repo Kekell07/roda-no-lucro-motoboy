@@ -133,8 +133,8 @@ $('backupBtn').onclick=()=>{const data={app:'Roda no Lucro Motoboy',version:1,ex
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
-const SUPABASE_URL='https://fdzxdkhzcyeigqqunnji.supabase.co';
-const SUPABASE_KEY='sb_publishable_VCK1bl2xmpV67f1SG-TlSA_gpUXYk1T';
+const SUPABASE_URL='https://cbhufhyolnxdbfsdjudo.supabase.co';
+const SUPABASE_KEY='sb_publishable_77AbOJDRGMk8fBoFSmaMvw_tedvQVJc';
 const AUTH_STORE='rnl_auth_session';
 const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
 let authSession=readStore(AUTH_STORE,null);
