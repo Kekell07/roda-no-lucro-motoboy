@@ -309,7 +309,8 @@ async function refreshPayment(){
   }
  }catch{}
 }
-function requirePremium(feature){if(premiumActive)return true;toast(feature+' é um recurso Premium.');activateTab('plans');return false}\nfunction updatePremiumUI(){
+function requirePremium(feature){if(premiumActive)return true;toast(feature+' é um recurso Premium.');activateTab('plans');return false}
+function updatePremiumUI(){
  renderReport();
  if(premiumActive){
   premiumBtn.textContent='Premium ativo ✓';premiumBtn.disabled=true;
