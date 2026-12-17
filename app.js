@@ -57,7 +57,7 @@ async function readOdometerPhoto(){
   const photo=await Camera.getPhoto({quality:90,allowEditing:false,resultType:CameraResultType.Base64,source:CameraSource.Camera});
   if(!photo.base64String)throw new Error('A câmera não retornou a imagem.');
   const result=await TextRecognition.detectText({base64Image:photo.base64String});
-  const candidates=(result.text.match(/\d[\d.,\s]{2,}/g)||[]).map(v=>Number(v.replace(/[.,\s]/g,''))).filter(v=>Number.isFinite(v)&&v>=0&&v<1000000);
+  const candidates=(result.text.match(/\d[\d.,\s]{2,}/g)||[]).map(raw=>{const value=raw.replace(/\s/g,'');if(/[.,]\d$/.test(value))return Number(value.replace(/,/g,'.'));return Number(value.replace(/[.,]/g,''))}).filter(v=>Number.isFinite(v)&&v>=0&&v<1000000);
   if(!candidates.length){toast('Não consegui ler os números. Digite o km manualmente.');return}
   const field=activeShift?'shiftEndKm':'shiftStartKm';
   const candidate=candidates.sort((a,b)=>b-a)[0];
