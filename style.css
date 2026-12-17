@@ -26,3 +26,5 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 #settingsBtn{display:none}#settingsBtn2{height:34px;padding:0 12px;border-radius:9px;background:#eaf5ef}
 #tab-plans .plans-panel{margin-top:18px}#tab-settings .account-panel{margin-top:0}#tab-settings .panel{scroll-margin-top:10px}
 @media(min-width:680px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,760px);border-radius:16px 16px 0 0}}
+
+#settingsBtn{display:grid;place-items:center}.bottom-nav{grid-template-columns:repeat(4,1fr)}
