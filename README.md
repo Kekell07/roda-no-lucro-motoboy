@@ -14,6 +14,14 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - Confirmação de senha, mostrar/ocultar senha e recuperação de senha.
 - Estrutura isolada para restaurar o Premium pela conta do usuário.
 
+## Backend exclusivo
+- Supabase: projeto `roda-no-lucro` (ref `cbhufhyolnxdbfsdjudo`), separado do backend Nossa Casa.
+- Migração versionada em `supabase/migrations/`; Edge Functions versionadas em `supabase/functions/`.
+- As tabelas Premium e Pix têm RLS habilitado e leitura limitada aos registros do próprio usuário.
+- Antes de testar cadastro por e-mail, adicionar `rodanolucro://auth/callback` às Redirect URLs permitidas no Supabase Auth e configurar SMTP próprio para entrega confiável.
+- O segredo privado `PAGBANK_ACCESS_TOKEN` precisa ser cadastrado no projeto novo para ativar o Pix Sandbox.
+- As contas antigas não foram copiadas; a autenticação nova começa separada.
+
 ## Compilação Android
 O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** no GitHub para acompanhar a compilação e baixar o artefato `roda-no-lucro-motoboy-apk-debug` quando a execução terminar.
 
