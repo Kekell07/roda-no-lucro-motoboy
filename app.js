@@ -49,7 +49,7 @@ function finishShift(){
  trips.push(t);save();activeShift=null;persistShift();render();renderShift();$('shiftEndKm').value='';$('shiftRevenue').value='';$('shiftFeedback').textContent='Turno encerrado e registrado no histórico.';toast('Turno salvo com sucesso.');
 }
 $('startShiftBtn').addEventListener('click',startShift);
-$('shiftUpgradeBtn').addEventListener('click',()=>activateTab('plans'));
+
 $('finishShiftBtn').addEventListener('click',finishShift);
 async function readOdometerPhoto(){
  if(!premiumActive){toast('O registro por foto é exclusivo do Premium.');return}
