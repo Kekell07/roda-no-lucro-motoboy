@@ -185,7 +185,15 @@ async function completeEmailConfirmation(url){
   authSession={access_token:accessToken,refresh_token:refreshToken,user,token_type:params.get('token_type')||'bearer',expires_in:Number(params.get('expires_in')||3600),expires_at:Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)};
   localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));
   await checkPremium();updateAccountUI();updatePremiumUI();
-  openAccount();setModalNote('E-mail confirmado com sucesso. Sua conta está pronta para uso.');
+  openAccount();
+  if(params.get('type')==='recovery'){
+   $('accountForm').hidden=true;$('accountForgotBtn').hidden=true;
+   $('recoveryPasswordWrap').hidden=false;$('recoveryPasswordConfirmWrap').hidden=false;$('recoverySaveBtn').hidden=false;
+   setModalNote('Defina sua nova senha para concluir a recuperação.');
+  }else{
+   $('accountForm').hidden=false;$('recoveryPasswordWrap').hidden=true;$('recoveryPasswordConfirmWrap').hidden=true;$('recoverySaveBtn').hidden=true;
+   setModalNote('E-mail confirmado com sucesso. Sua conta está pronta para uso.');
+  }
  }catch(error){openAccount();setModalNote(error.message||'Falha ao concluir a confirmação do e-mail.')}
 }
 App.addListener('appUrlOpen',({url})=>{if(url&&url.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(url)});
@@ -222,9 +230,26 @@ $('accountForm').addEventListener('submit',async e=>{
 });
 $('accountForgotBtn').onclick=async()=>{
  const email=$('accountEmail').value.trim();if(!email){setModalNote('Digite seu e-mail primeiro.');return}
- try{await authRequest('recover',{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
+ try{await authRequest('recover?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
  catch(err){setModalNote(err.message)}
 };
+
+$('recoverySaveBtn').addEventListener('click',async()=>{
+ const password=$('recoveryPassword').value,confirmPassword=$('recoveryPasswordConfirm').value;
+ if(password.length<8){setModalNote('A nova senha precisa ter pelo menos 8 caracteres.');return}
+ if(password!==confirmPassword){setModalNote('As senhas não coincidem.');return}
+ $('recoverySaveBtn').disabled=true;setModalNote('Atualizando senha...');
+ try{
+  const response=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:authHeaders(authSession?.access_token),body:JSON.stringify({password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.message||data.msg||'Não foi possível atualizar a senha.');
+  $('recoveryPassword').value='';$('recoveryPasswordConfirm').value='';
+  $('accountForm').hidden=false;$('accountForgotBtn').hidden=false;
+  $('recoveryPasswordWrap').hidden=true;$('recoveryPasswordConfirmWrap').hidden=true;$('recoverySaveBtn').hidden=true;
+  setModalNote('Senha redefinida com sucesso. Use a nova senha no próximo acesso.');
+ }catch(error){setModalNote(error.message)}
+ finally{$('recoverySaveBtn').disabled=false}
+});
 $('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();updatePremiumUI();toast('Você saiu da conta.')};
 const premiumBtn=$('premiumBtn');
 let currentPaymentId=null,paymentPoll=null;
@@ -253,7 +278,9 @@ function updatePremiumUI(){
   premiumBtn.textContent='Premium ativo ✓';premiumBtn.disabled=true;
   $('premiumBillingNotice').textContent='Sua conta tem Premium ativo. O acesso poderá ser restaurado ao entrar novamente neste aparelho ou em outro.';
   $('adContainer').hidden=true;
+  if(typeof renderShift==='function')renderShift();
  }else{
+  if(typeof renderShift==='function')renderShift();
   premiumBtn.textContent='Comprar Premium por R$ 14,90';premiumBtn.disabled=false;
  }
 }
