@@ -1,3 +1,5 @@
+import { Geolocation } from '@capacitor/geolocation';
+import { App } from '@capacitor/app';
 const $=id=>document.getElementById(id);
 const defaults={fuelPrice:6.40,consumption:21,oilPerKm:0.035,maintenancePerKm:0.144};
 function readStore(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback}catch{return fallback}}
@@ -42,10 +44,18 @@ async function loadWeather(lat,lon,place){
   $('weatherResults').hidden=false;setWeatherStatus('Previsão carregada. Os dados podem mudar ao longo do dia.');
  }catch(error){setWeatherStatus(error.message||'Falha ao carregar a previsão. Verifique sua conexão e tente novamente.',true)}
 }
-$('weatherLocationBtn').addEventListener('click',()=>{
- if(!navigator.geolocation){setWeatherStatus('Este aparelho não disponibilizou a localização. Pesquise sua cidade.',true);return}
- setWeatherStatus('Aguardando permissão de localização...');
- navigator.geolocation.getCurrentPosition(position=>loadWeather(position.coords.latitude,position.coords.longitude,'Sua localização'),error=>{const messages={1:'Permissão de localização negada. Pesquise sua cidade abaixo.',2:'Localização indisponível. Tente pesquisar sua cidade.',3:'A localização demorou demais. Tente novamente.'};setWeatherStatus(messages[error.code]||'Não foi possível obter a localização. Pesquise sua cidade.',true)},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});
+$('weatherLocationBtn').addEventListener('click',async()=>{
+ $('weatherLocationBtn').disabled=true;
+ setWeatherStatus('Solicitando acesso à localização do aparelho...');
+ try{
+  let permission=await Geolocation.checkPermissions();
+  if(permission.location!=='granted')permission=await Geolocation.requestPermissions();
+  if(permission.location!=='granted'&&permission.coarseLocation!=='granted')throw new Error('Permissão de localização não concedida. Ative a localização nas configurações do Android ou pesquise sua cidade.');
+  setWeatherStatus('Obtendo sua posição atual...');
+  const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:120000});
+  await loadWeather(position.coords.latitude,position.coords.longitude,'Sua localização');
+ }catch(error){setWeatherStatus((error?.message||'Não foi possível obter sua localização.')+' Você também pode pesquisar a cidade manualmente.',true)}
+ finally{$('weatherLocationBtn').disabled=false}
 });
 $('weatherCityBtn').addEventListener('click',async()=>{
  const city=$('weatherCity').value.trim();if(!city){setWeatherStatus('Digite o nome de uma cidade.',true);return}
@@ -73,6 +83,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
 const SUPABASE_URL='https://fdzxdkhzcyeigqqunnji.supabase.co';
 const SUPABASE_KEY='sb_publishable_VCK1bl2xmpV67f1SG-TlSA_gpUXYk1T';
 const AUTH_STORE='rnl_auth_session';
+const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
 let authSession=readStore(AUTH_STORE,null);
 let accountMode='login';
 let premiumActive=false;
@@ -109,6 +120,24 @@ async function checkPremium(){
   if(response.ok){const rows=await response.json();premiumActive=!!rows?.[0]?.premium_active}
  }catch{}
 }
+async function completeEmailConfirmation(url){
+ try{
+  const parsed=new URL(url),params=new URLSearchParams(parsed.hash.replace(/^#/,''));
+  for(const [key,value] of parsed.searchParams)params.set(key,value);
+  const authError=params.get('error_description')||params.get('error');
+  if(authError){openAccount();setModalNote(authError);return}
+  const accessToken=params.get('access_token'),refreshToken=params.get('refresh_token');
+  if(!accessToken||!refreshToken)return;
+  const response=await fetch(SUPABASE_URL+'/auth/v1/user',{headers:authHeaders(accessToken)});
+  const user=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(user.message||'Não foi possível validar o e-mail.');
+  authSession={access_token:accessToken,refresh_token:refreshToken,user,token_type:params.get('token_type')||'bearer',expires_in:Number(params.get('expires_in')||3600),expires_at:Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)};
+  localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));
+  await checkPremium();updateAccountUI();updatePremiumUI();
+  openAccount();setModalNote('E-mail confirmado com sucesso. Sua conta está pronta para uso.');
+ }catch(error){openAccount();setModalNote(error.message||'Falha ao concluir a confirmação do e-mail.')}
+}
+App.addListener('appUrlOpen',({url})=>{if(url&&url.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(url)});
 async function restoreAuth(){
  if(!authSession?.refresh_token){updateAccountUI();return}
  try{
@@ -128,9 +157,9 @@ $('accountForm').addEventListener('submit',async e=>{
  $('accountSubmitBtn').disabled=true;setModalNote('Aguarde...');
  try{
   if(accountMode==='signup'){
-   const data=await authRequest('signup',{email,password});
+   const data=await authRequest('signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{email,password});
    if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();updatePremiumUI();closeAccount();toast('Conta criada com sucesso.')}
-   else{setModalNote('Conta criada. Verifique seu e-mail e confirme o cadastro antes de entrar.')}
+   else{setModalNote('Cadastro iniciado. Abra o e-mail enviado e toque em Confirmar cadastro. O aplicativo será aberto para concluir a confirmação. Depois, entre com seu e-mail e senha.')}
   }else{
    const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:authHeaders(),body:JSON.stringify({email,password})});
    const data=await response.json().catch(()=>({}));
@@ -206,3 +235,4 @@ $('pixCopyBtn').addEventListener('click',async()=>{
 $('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
 updateAccountUI();restoreAuth().then(updatePremiumUI);
+if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
