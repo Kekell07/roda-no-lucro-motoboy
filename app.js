@@ -24,8 +24,8 @@ $('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><
 function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE)}
 function renderShift(){
  const active=!!activeShift;
- const locked=!premiumActive&&!active;
- $('shiftLocked').hidden=!locked;$('shiftStartArea').hidden=active||locked;$('shiftActiveArea').hidden=!active;
+ const locked=false;
+ $('shiftLocked').hidden=true;$('shiftStartArea').hidden=active;$('shiftActiveArea').hidden=!active;
  $('shiftState').textContent=active?'Em andamento':'Não iniciado';
  $('shiftState').classList.toggle('is-active',active);
  if(active){$('shiftStartedKm').textContent=Number(activeShift.startKm).toLocaleString('pt-BR')+' km';$('shiftStartedAt').textContent='Iniciado em '+new Date(activeShift.startedAt).toLocaleString('pt-BR');}
@@ -128,8 +128,8 @@ function openSettings(){for(const k of Object.keys(defaults))$(k).value=settings
 $('settingsBtn').onclick=openSettings;$('settingsBtn2').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
 $('resetSettings').onclick=()=>{settings={...defaults};openSettings();toast('Valores padrão restaurados')};
-$('exportBtn').onclick=()=>{if(!trips.length){toast('Ainda não há fechamentos');return}const rows=[['Data','Distância km','Faturamento','Gasolina','Óleo','Manutenção','Custos totais','Lucro líquido','Observações'],...trips.map(t=>[t.date,t.km,t.revenue,t.fuel,t.oil,t.maintenance,t.total,t.net,t.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='roda-no-lucro-historico.csv';a.click();URL.revokeObjectURL(url);toast('Histórico exportado')};
-$('backupBtn').onclick=()=>{const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
+$('exportBtn').onclick=()=>{if(!requirePremium('Exportação CSV'))return;if(!trips.length){toast('Ainda não há fechamentos');return}const rows=[['Data','Distância km','Faturamento','Gasolina','Óleo','Manutenção','Custos totais','Lucro líquido','Observações'],...trips.map(t=>[t.date,t.km,t.revenue,t.fuel,t.oil,t.maintenance,t.total,t.net,t.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='roda-no-lucro-historico.csv';a.click();URL.revokeObjectURL(url);toast('Histórico exportado')};
+$('backupBtn').onclick=()=>{if(!requirePremium('Backup dos dados'))return;const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
@@ -275,7 +275,7 @@ async function refreshPayment(){
   }
  }catch{}
 }
-function updatePremiumUI(){
+function requirePremium(feature){if(premiumActive)return true;toast(feature+' é um recurso Premium.');activateTab('plans');return false}\nfunction updatePremiumUI(){
  if(premiumActive){
   premiumBtn.textContent='Premium ativo ✓';premiumBtn.disabled=true;
   $('premiumBillingNotice').textContent='Sua conta tem Premium ativo. O acesso poderá ser restaurado ao entrar novamente neste aparelho ou em outro.';
