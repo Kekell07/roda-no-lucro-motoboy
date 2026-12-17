@@ -10,15 +10,19 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - Configurações editáveis para cada moto.
 - Funcionamento offline após o primeiro carregamento.
 - Tela comercial com planos Grátis e Premium.
-- Cadastro e login por e-mail independentes do app Nossa Casa.
-- Confirmação de senha, mostrar/ocultar senha e recuperação de senha.
-- Estrutura isolada para restaurar o Premium pela conta do usuário.
+- Cadastro e login por e-mail e opção de autenticação Google.
+- Confirmação de e-mail, mostrar/ocultar senha e recuperação de senha.
+- Conta gratuita para todos; recursos Premium liberados somente após confirmação de compra e vinculados à conta.
+- Sincronização de histórico, configurações, turno ativo e exclusões entre aparelhos, mantendo cópia local para uso offline.
 
 ## Backend exclusivo
 - Supabase: projeto `roda-no-lucro` (ref `cbhufhyolnxdbfsdjudo`), separado do backend Nossa Casa.
 - Migração versionada em `supabase/migrations/`; Edge Functions versionadas em `supabase/functions/`.
-- As tabelas Premium e Pix têm RLS habilitado e leitura limitada aos registros do próprio usuário.
-- Antes de testar cadastro por e-mail, adicionar `rodanolucro://auth/callback` às Redirect URLs permitidas no Supabase Auth e configurar SMTP próprio para entrega confiável.
+- As tabelas Premium, Pix e dados sincronizados têm RLS habilitado e acesso limitado aos registros do próprio usuário.
+- A tabela `rnl_user_data` guarda o snapshot sincronizado por usuário. O aparelho mantém a cópia local e envia alterações quando há conexão.
+- A migração `20261217041000_rnl_cloud_user_data_sync.sql` cria a tabela de sincronização.
+- Adicionar `rodanolucro://auth/callback` às Redirect URLs permitidas no Supabase Auth.
+- Para login Google, habilitar Google em Authentication > Providers no Supabase, criar OAuth Client ID/Secret no Google Cloud e cadastrar o callback do Supabase como URI de redirecionamento autorizado. O botão do app depende dessas credenciais e da configuração do provedor.
 - O segredo privado `PAGBANK_ACCESS_TOKEN` precisa ser cadastrado no projeto novo para ativar o Pix Sandbox.
 - As contas antigas não foram copiadas; a autenticação nova começa separada.
 
@@ -34,7 +38,7 @@ O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** 
 - Para publicação na Play Store, revisar a política de pagamentos digitais e decidir a integração Google Play Billing antes de habilitar Pix na versão distribuída pela loja.
 
 ## Dados e privacidade
-Os fechamentos e configurações continuam armazenados localmente no aparelho. A conta Roda no Lucro usa Supabase Auth e é separada das tabelas do Nossa Casa. O login permite associar a futura compra Premium à conta, mas não sincroniza o histórico de corridas entre aparelhos nesta etapa. Faça backups periódicos.
+Os fechamentos, configurações, turno ativo e exclusões são mantidos localmente e sincronizados com Supabase quando o usuário está conectado. Ao entrar em outro aparelho com a mesma conta, o aplicativo recupera o snapshot mais recente. O acesso aos dados é protegido por RLS. O uso offline continua disponível; alterações pendentes são sincronizadas quando a conexão retorna. Faça backups periódicos.
 
 
 ## Planos e publicidade (em preparação)
