@@ -177,15 +177,16 @@ function renderReport(){
 
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false;
 const cloudSyncKey=userId=>'rnl_cloud_sync_v1_'+userId;
-function localSnapshot(){return {version:1,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),updatedAt:new Date().toISOString()}}
+function localSnapshot(){return {version:1,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),updatedAt:readStore('rnl_local_updated_at',new Date(0).toISOString())}}
 function setCloudStatus(message){const el=$('accountNote');if(el)el.textContent=message}
 function scheduleCloudSync(){
+ localStorage.setItem('rnl_local_updated_at',new Date().toISOString());
  if(!authSession?.access_token)return;
  clearTimeout(cloudSyncTimer);
  cloudSyncTimer=setTimeout(()=>syncCloudData(),700);
 }
 async function cloudRequest(method,body){
- const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
+ const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
  const response=await fetch(url,{method,headers:{...authHeaders(authSession.access_token),'Prefer':method==='POST'?'resolution=merge-duplicates,return=minimal':'return=representation'},...(body?{body:JSON.stringify(body)}:{})});
  if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||'Falha ao sincronizar os dados.');}
  return method==='GET'?response.json():null;
@@ -201,7 +202,8 @@ async function syncCloudData(){
   let snapshot=localSnapshot();
   if(remote){
    const localHasContent=trips.length>0||!!activeShift;
-   if(!marker&&localHasContent){
+   const localChangedAt=Date.parse(snapshot.updatedAt)||0,remoteChangedAt=Date.parse(rows[0].updated_at||remote.updatedAt||'')||0;
+   if((!marker&&localHasContent)||(marker&&localChangedAt>remoteChangedAt)){
     const deleted=new Set([...(remote.deletedIds||[]),...(snapshot.deletedIds||[])].map(String));
     const merged=new Map();
     [...(remote.trips||[]),...trips].forEach(t=>{if(!deleted.has(String(t.id)))merged.set(String(t.id),t)});
@@ -216,12 +218,12 @@ async function syncCloudData(){
     localStorage.setItem('rnl_settings',JSON.stringify(settings));
     if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
     localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));
-    localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(remote.deletedIds||[]));
+    localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(remote.deletedIds||[]));localStorage.setItem('rnl_local_updated_at',rows[0].updated_at||remote.updatedAt||new Date().toISOString());
    }
   }
   const payload={user_id:authSession.user.id,data:snapshot,updated_at:new Date().toISOString()};
   await cloudRequest('POST',payload);
-  localStorage.setItem(cloudSyncKey(authSession.user.id),'1');
+  localStorage.setItem(cloudSyncKey(authSession.user.id),'1');localStorage.setItem('rnl_local_updated_at',snapshot.updatedAt||new Date().toISOString());
   render();renderShift();updateEstimate();updateAccountUI();
   setCloudStatus('☁ Dados sincronizados. Seu histórico pode ser recuperado em outro aparelho ao entrar nesta conta.');
  }catch(error){setCloudStatus('⚠ Dados mantidos neste aparelho. Sincronização pendente: '+error.message)}
