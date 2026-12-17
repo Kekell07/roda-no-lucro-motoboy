@@ -247,3 +247,5 @@ function activateTab(name){
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 $('settingsBtn').onclick=()=>activateTab('settings');
 $('settingsBtn2').onclick=()=>{activateTab('settings');openSettings()};
+
+// Build da interface em abas e ajustes de navegacao.
