@@ -39,6 +39,8 @@ jobs:
           import cairosvg
           from PIL import Image, ImageDraw, ImageFont
           cairosvg.svg2png(url='icon.svg', write_to='assets/icon-only.png', output_width=1024, output_height=1024)
+          cairosvg.svg2png(url='icon-foreground.svg', write_to='assets/icon-foreground.png', output_width=1024, output_height=1024)
+          Image.new('RGB', (1024,1024), (16,24,32)).save('assets/icon-background.png', optimize=True)
           icon=Image.open('assets/icon-only.png').convert('RGBA').resize((720,720), Image.Resampling.LANCZOS)
           splash=Image.new('RGB',(2732,2732),(16,24,32))
           splash.paste(icon,(1006,650),icon)
