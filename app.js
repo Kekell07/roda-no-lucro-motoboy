@@ -1,7 +1,7 @@
 import { Geolocation } from '@capacitor/geolocation';
 import { App } from '@capacitor/app';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
-import { TextRecognition } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
+import { CapacitorPluginMlKitTextRecognition } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
 const $=id=>document.getElementById(id);
 const defaults={fuelPrice:6.40,consumption:21,oilPerKm:0.035,maintenancePerKm:0.144};
 function readStore(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback}catch{return fallback}}
@@ -56,7 +56,7 @@ async function readOdometerPhoto(){
  try{
   const photo=await Camera.getPhoto({quality:90,allowEditing:false,resultType:CameraResultType.Base64,source:CameraSource.Camera});
   if(!photo.base64String)throw new Error('A câmera não retornou a imagem.');
-  const result=await TextRecognition.detectText({base64Image:photo.base64String});
+  const result=await CapacitorPluginMlKitTextRecognition.detectText({base64Image:photo.base64String});
   const candidates=(result.text.match(/\d[\d.,\s]{2,}/g)||[]).map(raw=>{const value=raw.replace(/\s/g,'');if(/[.,]\d$/.test(value))return Number(value.replace(/,/g,'.'));return Number(value.replace(/[.,]/g,''))}).filter(v=>Number.isFinite(v)&&v>=0&&v<1000000);
   if(!candidates.length){toast('Não consegui ler os números. Digite o km manualmente.');return}
   const field=activeShift?'shiftEndKm':'shiftStartKm';
