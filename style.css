@@ -54,4 +54,3 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .shift-panel .field{margin-bottom:13px}
 .shift-panel .shift-actions{display:grid;gap:9px;margin-top:5px}
 .shift-panel .shift-feedback,.shift-panel .premium-hint{font-size:11px;line-height:1.5;color:#75828a;margin:10px 0 0}
-@media(min-width:520px){.shift-started{grid-template-columns:1fr auto}.shift-started strong{grid-column:2;grid-row:1/3;text-align:right;font-size:29px}.shift-started small{grid-column:1/-1;grid-row:3}}
