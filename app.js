@@ -236,3 +236,14 @@ $('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
 updateAccountUI();restoreAuth().then(updatePremiumUI);
 if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
+
+function activateTab(name){
+ const allowed=['home','weather','history','plans','settings'];
+ if(!allowed.includes(name))name='home';
+ document.querySelectorAll('[data-page]').forEach(page=>page.classList.toggle('active',page.dataset.page===name));
+ document.querySelectorAll('[data-tab]').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false')});
+ window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
+$('settingsBtn').onclick=()=>activateTab('settings');
+$('settingsBtn2').onclick=()=>{activateTab('settings');openSettings()};
