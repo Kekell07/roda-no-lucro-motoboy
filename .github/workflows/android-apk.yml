@@ -22,14 +22,42 @@ jobs:
           node-version: '22'
       - name: Instalar dependencias
         run: npm install
-      - name: Preparar arquivos web
+      - name: Preparar arquivos web e gerar bundle
         run: |
           mkdir -p www
-          cp index.html style.css app.js manifest.webmanifest icon.svg www/
-      - name: Validar sintaxe JavaScript
-        run: node --check www/app.js
+          cp index.html style.css manifest.webmanifest icon.svg www/
+          npx esbuild app.js --bundle --platform=browser --format=esm --outfile=www/app.bundle.js
+      - name: Validar bundle JavaScript
+        run: node --check www/app.bundle.js
       - name: Criar projeto Android
         run: npx cap add android
+      - name: Configurar link de confirmação de e-mail no Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text()
+          marker='<activity android:name=".MainActivity"'
+          start=s.find(marker)
+          if start < 0:
+              raise SystemExit('MainActivity não encontrada no AndroidManifest.xml')
+          end=s.find('>', start)
+          activity=s[start:end+1]
+          if 'android:launchMode=' not in activity:
+              activity=activity[:-1]+' android:launchMode="singleTask">'
+              s=s[:start]+activity+s[end+1:]
+              end=start+len(activity)-1
+          closing=s.find('</activity>', end)
+          intent='''<intent-filter>
+              <action android:name="android.intent.action.VIEW" />
+              <category android:name="android.intent.category.DEFAULT" />
+              <category android:name="android.intent.category.BROWSABLE" />
+              <data android:scheme="rodanolucro" android:host="auth" android:path="/callback" />
+          </intent-filter>'''
+          if 'android:scheme="rodanolucro"' not in s:
+              s=s[:closing]+intent+s[closing:]
+          p.write_text(s)
+          PY
       - name: Sincronizar aplicativo
         run: npx cap sync android
       - name: Gerar APK de teste
