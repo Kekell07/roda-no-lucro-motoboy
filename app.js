@@ -24,7 +24,8 @@ $('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><
 function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE)}
 function renderShift(){
  const active=!!activeShift;
- $('shiftStartArea').hidden=active;$('shiftActiveArea').hidden=!active;
+ const locked=!premiumActive&&!active;
+ $('shiftLocked').hidden=!locked;$('shiftStartArea').hidden=active||locked;$('shiftActiveArea').hidden=!active;
  $('shiftState').textContent=active?'Em andamento':'Não iniciado';
  $('shiftState').classList.toggle('is-active',active);
  if(active){$('shiftStartedKm').textContent=Number(activeShift.startKm).toLocaleString('pt-BR')+' km';$('shiftStartedAt').textContent='Iniciado em '+new Date(activeShift.startedAt).toLocaleString('pt-BR');}
@@ -48,6 +49,7 @@ function finishShift(){
  trips.push(t);save();activeShift=null;persistShift();render();renderShift();$('shiftEndKm').value='';$('shiftRevenue').value='';$('shiftFeedback').textContent='Turno encerrado e registrado no histórico.';toast('Turno salvo com sucesso.');
 }
 $('startShiftBtn').addEventListener('click',startShift);
+$('shiftUpgradeBtn').addEventListener('click',()=>activateTab('plans'));
 $('finishShiftBtn').addEventListener('click',finishShift);
 async function readOdometerPhoto(){
  if(!premiumActive){toast('O registro por foto é exclusivo do Premium.');return}
