@@ -10,3 +10,19 @@
 
 /* Android safe area: mantém o cabeçalho abaixo da barra do sistema. */
 html{min-height:100%;}body{min-height:100vh;}
+
+/* Navegacao por abas e cabecalho compacto */
+:root{--dark:#0b1218}
+body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.topbar{height:calc(54px + env(safe-area-inset-top,0px));min-height:calc(54px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(16px,calc((100vw - 760px)/2)) 0;background:#0b1218}
+.brand-icon{font-size:23px}.icon-btn{width:36px;height:36px;background:#1b2831}
+.tab-page{display:none;animation:tab-in .16s ease-out}.tab-page.active{display:block}
+@keyframes tab-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.bottom-nav{position:fixed;z-index:8;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px max(10px,calc((100vw - 760px)/2)) calc(7px + env(safe-area-inset-bottom,0px));background:#101a22;border-top:1px solid #26343d;box-shadow:0 -8px 24px #0b15151a}
+.nav-item{border:0;background:transparent;color:#91a0a8;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px}
+.nav-item span{font-size:19px;line-height:20px}.nav-item small{font-size:9px;font-weight:700;letter-spacing:.2px}
+.nav-item.active{background:#1c3029;color:#66d6a0}
+.settings-page-head{padding:25px 4px 18px}.settings-page-head h1{font-size:27px;margin:7px 0}.settings-page-head p{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+#settingsBtn{display:none}#settingsBtn2{height:34px;padding:0 12px;border-radius:9px;background:#eaf5ef}
+#tab-plans .plans-panel{margin-top:18px}#tab-settings .account-panel{margin-top:0}#tab-settings .panel{scroll-margin-top:10px}
+@media(min-width:680px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,760px);border-radius:16px 16px 0 0}}
