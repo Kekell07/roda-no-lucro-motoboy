@@ -41,3 +41,17 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 @media(min-width:560px){.report-filters{grid-template-columns:1fr 2fr auto;align-items:end}.report-apply{min-width:130px}}
 
 .google-login-btn{width:100%;min-height:46px;border:1px solid #d8e0e4;border-radius:11px;background:#fff;color:#1b2a33;font:inherit;font-size:13px;font-weight:750;margin:2px 0 12px}.account-divider{display:flex;align-items:center;gap:10px;color:#7a898f;font-size:10px;margin:0 0 12px}.account-divider:before,.account-divider:after{content:'';height:1px;background:#e5eaec;flex:1}
+
+/* Meu turno: hierarquia e respiro entre os dados */
+.shift-panel .section-head{align-items:center;gap:12px;margin-bottom:20px}
+.shift-state{flex-shrink:0;padding:7px 10px;border-radius:999px;background:#f0f3f4;color:#64727a;font-size:10px;font-weight:750;white-space:nowrap}
+.shift-state.is-active{background:#e8f7f0;color:#08794b}
+.shift-started{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 14px;padding:16px;background:#f4f8f6;border:1px solid #e5eee9;border-radius:14px;margin:0 0 15px}
+.shift-started span{font-size:12px;color:#65736c;font-weight:650}
+.shift-started strong{grid-column:1/-1;grid-row:2;font-size:27px;line-height:1.15;letter-spacing:-.6px;color:#08794b}
+.shift-started small{grid-column:1/-1;grid-row:3;color:#7b8982;font-size:11px;line-height:1.4;padding-top:3px;border-top:1px solid #e2ebe5}
+.shift-copy{font-size:12px;line-height:1.6;color:#697780;margin:0 0 16px}
+.shift-panel .field{margin-bottom:13px}
+.shift-panel .shift-actions{display:grid;gap:9px;margin-top:5px}
+.shift-panel .shift-feedback,.shift-panel .premium-hint{font-size:11px;line-height:1.5;color:#75828a;margin:10px 0 0}
+@media(min-width:520px){.shift-started{grid-template-columns:1fr auto}.shift-started strong{grid-column:2;grid-row:1/3;text-align:right;font-size:29px}.shift-started small{grid-column:1/-1;grid-row:3}}
