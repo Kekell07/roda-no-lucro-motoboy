@@ -34,29 +34,36 @@ jobs:
       - name: Configurar link de confirmação de e-mail no Android
         run: |
           python3 - <<'PY'
+          import xml.etree.ElementTree as ET
           from pathlib import Path
           p=Path('android/app/src/main/AndroidManifest.xml')
-          s=p.read_text()
-          marker='<activity android:name=".MainActivity"'
-          start=s.find(marker)
-          if start < 0:
-              raise SystemExit('MainActivity não encontrada no AndroidManifest.xml')
-          end=s.find('>', start)
-          activity=s[start:end+1]
-          if 'android:launchMode=' not in activity:
-              activity=activity[:-1]+' android:launchMode="singleTask">'
-              s=s[:start]+activity+s[end+1:]
-              end=start+len(activity)-1
-          closing=s.find('</activity>', end)
-          intent='''<intent-filter>
-              <action android:name="android.intent.action.VIEW" />
-              <category android:name="android.intent.category.DEFAULT" />
-              <category android:name="android.intent.category.BROWSABLE" />
-              <data android:scheme="rodanolucro" android:host="auth" android:path="/callback" />
-          </intent-filter>'''
-          if 'android:scheme="rodanolucro"' not in s:
-              s=s[:closing]+intent+s[closing:]
-          p.write_text(s)
+          tree=ET.parse(p)
+          root=tree.getroot()
+          ns='{http://schemas.android.com/apk/res/android}'
+          activity=None
+          for item in root.findall('.//activity'):
+              for intent in item.findall('intent-filter'):
+                  actions=[a.get(ns+'name') for a in intent.findall('action')]
+                  categories=[c.get(ns+'name') for c in intent.findall('category')]
+                  if 'android.intent.action.MAIN' in actions and 'android.intent.category.LAUNCHER' in categories:
+                      activity=item
+                      break
+              if activity is not None:
+                  break
+          if activity is None:
+              raise SystemExit('Activity principal não encontrada no AndroidManifest.xml')
+          activity.set(ns+'launchMode','singleTask')
+          exists=any(
+              any(d.get(ns+'scheme')=='rodanolucro' for d in intent.findall('data'))
+              for intent in activity.findall('intent-filter')
+          )
+          if not exists:
+              intent=ET.SubElement(activity,'intent-filter')
+              ET.SubElement(intent,'action',{ns+'name':'android.intent.action.VIEW'})
+              ET.SubElement(intent,'category',{ns+'name':'android.intent.category.DEFAULT'})
+              ET.SubElement(intent,'category',{ns+'name':'android.intent.category.BROWSABLE'})
+              ET.SubElement(intent,'data',{ns+'scheme':'rodanolucro',ns+'host':'auth',ns+'path':'/callback'})
+          tree.write(p,encoding='utf-8',xml_declaration=True)
           PY
       - name: Sincronizar aplicativo
         run: npx cap sync android
