@@ -16,7 +16,7 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const fmtDate=s=>new Date(`${s}T12:00:00`).toLocaleDateString('pt-BR');
 function calc(km,rev){const fuel=km*settings.fuelPrice/settings.consumption,oil=km*settings.oilPerKm,maintenance=km*settings.maintenancePerKm,total=fuel+oil+maintenance;return{fuel,oil,maintenance,total,net:rev-total,perKm:km?(rev-total)/km:0}}
 function updateEstimate(){const km=number($('distance').value),rev=number($('revenue').value),c=calc(km,rev);$('fuelCost').textContent=money(c.fuel);$('oilCost').textContent=money(c.oil);$('maintenanceCost').textContent=money(c.maintenance);$('totalCost').textContent=money(c.total);$('netProfit').textContent=money(c.net);$('netProfit').style.color=c.net<0?'#ff9b91':'#8ce0b6';$('profitKm').textContent=money(c.perKm)}
-function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_settings',JSON.stringify(settings))}
+function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_settings',JSON.stringify(settings));if(premiumActive)renderReport()}
 function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.startsWith(month));$('monthNet').textContent=money(current.reduce((s,t)=>s+t.net,0));$('monthKm').textContent=`${current.reduce((s,t)=>s+t.km,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} km`;$('monthCosts').textContent=money(current.reduce((s,t)=>s+t.total,0));$('historyList').innerHTML=trips.length?trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(t=>`<article class="trip"><div class="trip-top"><span class="trip-date">${fmtDate(t.date)} · ${t.km.toLocaleString('pt-BR')} km</span><strong class="trip-net" style="color:${t.net<0?'#b34c4c':'#08794b'}">${money(t.net)}</strong></div><div class="trip-meta">Faturamento ${money(t.revenue)} · Custos ${money(t.total)}${t.notes?` · ${escapeHtml(t.notes)}`:''}</div><div class="trip-actions"><button data-copy="${t.id}">Copiar WhatsApp</button><button class="delete" data-delete="${t.id}">Excluir</button></div></article>`).join(''):'<div class="empty">Seus fechamentos salvos aparecerão aqui.</div>';
 $('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
 
@@ -140,6 +140,40 @@ const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
 let authSession=readStore(AUTH_STORE,null);
 let accountMode='login';
 let premiumActive=false;
+function reportDate(value){const [y,m,d]=value.split('-').map(Number);return new Date(y,m-1,d)}
+function reportDateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
+function renderReport(){
+ const locked=$('reportLocked'),content=$('reportContent');
+ if(!premiumActive){locked.hidden=false;content.hidden=true;return}
+ locked.hidden=true;content.hidden=false;
+ if(!$('reportStart').value){const start=new Date();start.setDate(start.getDate()-29);$('reportStart').value=reportDateKey(start)}
+ if(!$('reportEnd').value)$('reportEnd').value=today();
+ const startValue=$('reportStart').value,endValue=$('reportEnd').value;
+ if(startValue>endValue){$('reportMessage').textContent='A data inicial precisa ser anterior à data final.';$('reportResults').hidden=true;return}
+ const start=reportDate(startValue),end=reportDate(endValue);
+ const selected=trips.filter(t=>t.date>=startValue&&t.date<=endValue);
+ const totals=selected.reduce((a,t)=>{a.revenue+=number(t.revenue);a.costs+=number(t.total);a.net+=number(t.net);a.fuel+=number(t.fuel);a.oil+=number(t.oil);a.maintenance+=number(t.maintenance);a.km+=number(t.km);return a},{revenue:0,costs:0,net:0,fuel:0,oil:0,maintenance:0,km:0});
+ $('reportRevenue').textContent=money(totals.revenue);$('reportCosts').textContent=money(totals.costs);$('reportNet').textContent=money(totals.net);
+ $('reportNet').style.color=totals.net<0?'#b34c4c':'#08794b';
+ $('reportFuel').textContent=money(totals.fuel);$('reportOil').textContent=money(totals.oil);$('reportMaintenance').textContent=money(totals.maintenance);$('reportKm').textContent=totals.km.toLocaleString('pt-BR',{maximumFractionDigits:1})+' km';
+ const groups=new Map(),mode=$('reportGroup').value;
+ selected.forEach(t=>{
+  let key,label;
+  const date=reportDate(t.date);
+  if(mode==='day'){key=t.date;label=date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}
+  else if(mode==='week'){const monday=new Date(date);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));key=reportDateKey(monday);label='Sem. '+monday.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}
+  else{key=t.date.slice(0,7);label=date.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'})}
+  if(!groups.has(key))groups.set(key,{key,label,revenue:0,costs:0,net:0});
+  const g=groups.get(key);g.revenue+=number(t.revenue);g.costs+=number(t.total);g.net+=number(t.net);
+ });
+ const rows=[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key));
+ $('reportMessage').textContent=selected.length?selected.length+' fechamento(s) no período selecionado.':'Nenhum fechamento encontrado neste intervalo.';
+ $('reportResults').hidden=!selected.length;
+ if(!selected.length){$('reportChart').innerHTML='';return}
+ const max=Math.max(1,...rows.flatMap(g=>[g.revenue,g.costs]));
+ $('reportChart').innerHTML=rows.map(g=>'<div class="report-bar-group"><div class="report-bar-head"><strong>'+g.label+'</strong><span>Lucro '+money(g.net)+'</span></div><div class="report-bar-line"><span>Entrou</span><div class="report-track"><i class="report-bar revenue-bar" style="width:'+Math.max(g.revenue?1:0,g.revenue/max*100)+'%"></i></div><b>'+money(g.revenue)+'</b></div><div class="report-bar-line"><span>Custos</span><div class="report-track"><i class="report-bar cost-bar" style="width:'+Math.max(g.costs?1:0,g.costs/max*100)+'%"></i></div><b>'+money(g.costs)+'</b></div></div>').join('');
+}
+
 function authHeaders(token){return {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(token||SUPABASE_KEY),'Content-Type':'application/json'}}
 async function authRequest(path,body){
  const response=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
@@ -276,6 +310,7 @@ async function refreshPayment(){
  }catch{}
 }
 function requirePremium(feature){if(premiumActive)return true;toast(feature+' é um recurso Premium.');activateTab('plans');return false}\nfunction updatePremiumUI(){
+ renderReport();
  if(premiumActive){
   premiumBtn.textContent='Premium ativo ✓';premiumBtn.disabled=true;
   $('premiumBillingNotice').textContent='Sua conta tem Premium ativo. O acesso poderá ser restaurado ao entrar novamente neste aparelho ou em outro.';
@@ -327,6 +362,11 @@ function activateTab(name){
  window.scrollTo({top:0,behavior:'instant'});
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
+$('reportUpgradeBtn').addEventListener('click',()=>activateTab('plans'));
+$('reportApply').addEventListener('click',renderReport);
+$('reportGroup').addEventListener('change',renderReport);
+$('reportStart').addEventListener('change',renderReport);
+$('reportEnd').addEventListener('change',renderReport);
 $('settingsBtn').onclick=()=>activateTab('settings');
 $('settingsBtn2').onclick=()=>{activateTab('settings');openSettings()};
 
