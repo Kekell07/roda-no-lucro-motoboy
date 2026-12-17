@@ -183,7 +183,7 @@ function scheduleCloudSync(){
  localStorage.setItem('rnl_local_updated_at',new Date().toISOString());
  if(!authSession?.access_token)return;
  clearTimeout(cloudSyncTimer);
- cloudSyncTimer=setTimeout(()=>syncCloudData(),700);
+ cloudSyncTimer=setTimeout(()=>syncCloudData(true),700);
 }
 async function cloudRequest(method,body){
  const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
@@ -191,7 +191,7 @@ async function cloudRequest(method,body){
  if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||'Falha ao sincronizar os dados.');}
  return method==='GET'?response.json():null;
 }
-async function syncCloudData(){
+async function syncCloudData(forceLocal=false){
  if(!authSession?.access_token||cloudSyncBusy){cloudSyncPending=true;return}
  cloudSyncBusy=true;cloudSyncPending=false;
  try{
@@ -203,11 +203,11 @@ async function syncCloudData(){
   if(remote){
    const localHasContent=trips.length>0||!!activeShift||JSON.stringify(settings)!==JSON.stringify(defaults)||weatherEnabled!==true||readStore('rnl_deleted_trip_ids',[]).length>0;
    const localChangedAt=Date.parse(snapshot.updatedAt)||0,remoteChangedAt=Date.parse(rows[0].updated_at||remote.updatedAt||'')||0;
-   if((!marker&&localHasContent)||(marker&&localChangedAt>remoteChangedAt)){
+   if(forceLocal||(!marker&&localHasContent)||(marker&&localChangedAt>remoteChangedAt)){
     const deleted=new Set([...(remote.deletedIds||[]),...(snapshot.deletedIds||[])].map(String));
     const merged=new Map();
     [...(remote.trips||[]),...trips].forEach(t=>{if(!deleted.has(String(t.id)))merged.set(String(t.id),t)});
-    snapshot={version:1,trips:[...merged.values()],settings,activeShift:activeShift||remote.activeShift||null,weatherEnabled,deletedIds:[...deleted],updatedAt:new Date().toISOString()};
+    snapshot={version:1,trips:[...merged.values()],settings,activeShift:activeShift||remote.activeShift||null,weatherEnabled,deletedIds:[...deleted],updatedAt:new Date().toISOString()};trips=snapshot.trips;localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(snapshot.deletedIds));
    }else{
     snapshot={...remote,updatedAt:new Date().toISOString()};
     trips=Array.isArray(remote.trips)?remote.trips:[];
