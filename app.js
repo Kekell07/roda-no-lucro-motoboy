@@ -123,7 +123,7 @@ function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');
 async function copyText(text){try{await navigator.clipboard.writeText(text);toast('Fechamento copiado!')}catch{const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Fechamento copiado!')}}
 $('tripForm').addEventListener('submit',e=>{e.preventDefault();const km=number($('distance').value),revenue=number($('revenue').value);if(km<=0||revenue<0||!$('date').value){toast('Informe data, distância e faturamento');return}const c=calc(km,revenue);const t={id:Date.now(),date:$('date').value,km,revenue,...c,notes:$('notes').value.trim()};trips.push(t);save();render();$('tripForm').reset();$('date').value=today();updateEstimate();toast('Fechamento salvo no aparelho')});
 ['distance','revenue'].forEach(id=>$(id).addEventListener('input',updateEstimate));
-$('historyList').addEventListener('click',e=>{const copy=e.target.dataset.copy,del=e.target.dataset.delete;if(copy){const t=trips.find(x=>x.id===Number(copy));if(t)copyText(whatsappText(t))}if(del){if(confirm('Excluir este fechamento?')){trips=trips.filter(x=>x.id!==Number(del));save();render();toast('Fechamento excluído')}}});
+$('historyList').addEventListener('click',e=>{const copy=e.target.dataset.copy,del=e.target.dataset.delete;if(copy){const t=trips.find(x=>x.id===Number(copy));if(t)copyText(whatsappText(t))}if(del){if(confirm('Excluir este fechamento?')){const deleted=readStore('rnl_deleted_trip_ids',[]);deleted.push(Number(del));localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify([...new Set(deleted.map(Number))]));trips=trips.filter(x=>x.id!==Number(del));save();render();toast('Fechamento excluído')}}});
 function openSettings(){for(const k of Object.keys(defaults))$(k).value=settings[k];$('settingsModal').hidden=false}function closeSettings(){$('settingsModal').hidden=true}
 $('settingsBtn').onclick=openSettings;$('settingsBtn2').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
@@ -185,7 +185,7 @@ function scheduleCloudSync(){
  cloudSyncTimer=setTimeout(()=>syncCloudData(),700);
 }
 async function cloudRequest(method,body){
- const url=SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
+ const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
  const response=await fetch(url,{method,headers:{...authHeaders(authSession.access_token),'Prefer':method==='POST'?'resolution=merge-duplicates,return=minimal':'return=representation'},...(body?{body:JSON.stringify(body)}:{})});
  if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||'Falha ao sincronizar os dados.');}
  return method==='GET'?response.json():null;
