@@ -9,7 +9,7 @@
 <main><div class="tab-page active" id="tab-home" data-page="home"><section class="hero"><div class="eyebrow">CONTROLE DE CORRIDAS</div><h1>Seu corre.<br><span>Suas contas no controle.</span></h1><p>Descubra quanto custa rodar e quanto realmente sobra.</p></section>
 <section class="panel shift-panel" id="shiftPanel">
  <div class="section-head"><div><span class="step">▶</span><h2>Meu turno</h2></div><span class="shift-state" id="shiftState">Não iniciado</span></div>
- <div id="shiftLocked" hidden><p class="shift-copy">O controle de turno com quilometragem inicial salva faz parte do Premium.</p><button class="primary-btn" id="shiftUpgradeBtn" type="button">Conhecer o Premium</button></div><div id="shiftStartArea">
+ <div id="shiftStartArea">
   <p class="shift-copy">Registre o km do painel antes de sair. O aplicativo guarda esse número mesmo quando você fecha a tela.</p>
   <div class="field"><label for="shiftStartKm">Hodômetro inicial (km)</label><input id="shiftStartKm" type="number" min="0" step="0.1" placeholder="Ex.: 45210.5"></div>
   <div class="shift-actions"><button class="primary-btn" id="startShiftBtn" type="button">Iniciar turno</button><button class="secondary-btn premium-photo-btn" id="startPhotoBtn" type="button" hidden>📷 Foto do painel</button></div>
@@ -24,7 +24,7 @@
  <input id="shiftPhotoInput" type="file" accept="image/*" capture="environment" hidden>
  <p class="shift-feedback" id="shiftFeedback" role="status"></p>
  <p class="premium-hint" id="shiftPremiumHint">No Premium, você também poderá registrar o painel por foto.</p>
-</section><section class="panel form-panel">
+</section><section class="panel"><div class="section-head"><div><span class="step">03</span><h2>Custos da moto</h2></div><button class="text-btn" id="settingsBtn2" type="button">Editar</button></div><div class="settings-summary" id="settingsSummary"></div></section><section class="panel form-panel">
  <div class="section-head"><div><span class="step">01</span><h2>Novo fechamento</h2></div><span class="today" id="todayLabel"></span></div>
  <form id="tripForm">
   <div class="field"><label for="date">Data</label><input id="date" type="date" required></div>
@@ -56,7 +56,7 @@
 </div><div class="tab-page" id="tab-history" data-page="history"><section class="panel history-panel"><div class="section-head"><div><span class="step">02</span><h2>Histórico</h2></div><div><button class="text-btn" id="backupBtn">Backup</button> <button class="text-btn" id="exportBtn">Exportar CSV</button></div></div><div id="historyList" class="history-list"><div class="empty">Seus fechamentos salvos aparecerão aqui.</div></div></section>
 </div><div class="tab-page" id="tab-plans" data-page="plans"><section class="panel plans-panel" id="plansSection">
  <div class="section-head"><div><span class="step">04</span><h2>Planos</h2></div><span class="plan-note">Você escolhe</span></div>
- <p class="plans-intro">Use o Roda no Lucro gratuitamente ou escolha o Premium para apoiar o projeto e usar o app sem anúncios.</p>
+ <p class="plans-intro">O plano Grátis já permite trabalhar e controlar seus ganhos. O Premium acrescenta automação e ferramentas para analisar e guardar seus resultados.</p>
  <div class="billing-notice" id="premiumBillingNotice">Pagamento único de R$ 14,90. A liberação depende da confirmação do PagBank.</div>
  <section class="pix-panel" id="pixPanel" hidden>
   <h3>Pagamento via Pix</h3><p id="pixStatus" role="status">Gerando cobrança...</p>
@@ -67,8 +67,8 @@
   <small id="pixExpires"></small>
  </section>
  <div class="plans-grid plans-grid-two">
-  <article class="plan-card free-plan"><div class="plan-kicker">PARA COMEÇAR</div><h3>Grátis</h3><div class="plan-price">R$ 0 <small>/ sempre</small></div><ul><li>Calculadora de custos e lucro</li><li>Fechamentos e histórico</li><li>Resumo mensal</li><li>Previsão de chuva</li><li>Com anúncios discretos (em preparação)</li></ul><span class="plan-current">Plano gratuito</span></article>
-  <article class="plan-card premium-plan"><div class="plan-kicker">EXPERIÊNCIA SEM ANÚNCIOS</div><h3>⭐ Premium</h3><div class="plan-price">R$ 14,90</div><div class="annual-price">Pagamento único · sem mensalidade</div><ul><li>Tudo do plano Grátis</li><li>Nenhum anúncio no aplicativo</li><li>Apoio ao desenvolvimento</li></ul><button class="plan-btn premium-btn" id="premiumBtn" type="button">Comprar Premium por R$ 14,90</button></article>
+  <article class="plan-card free-plan"><div class="plan-kicker">PARA COMEÇAR</div><h3>Grátis</h3><div class="plan-price">R$ 0 <small>/ sempre</small></div><ul><li>Iniciar e encerrar o Meu Turno</li><li>Registro manual de quilometragem</li><li>Calculadora de custos e lucro</li><li>Fechamentos e histórico básico</li><li>Resumo mensal e previsão de chuva</li></ul><span class="plan-current">Plano gratuito</span></article>
+  <article class="plan-card premium-plan"><div class="plan-kicker">MAIS AUTOMAÇÃO E CONTROLE</div><h3>⭐ Premium</h3><div class="plan-price">R$ 14,90</div><div class="annual-price">Pagamento único · acesso permanente</div><ul><li>Tudo do plano Grátis</li><li>Registrar km inicial e final por foto do painel</li><li>Leitura automática da quilometragem</li><li>Exportar histórico em CSV</li><li>Backup dos dados para guardar e transferir</li></ul><button class="plan-btn premium-btn" id="premiumBtn" type="button">Comprar Premium por R$ 14,90</button></article>
  </div>
 
 </section>
@@ -78,7 +78,7 @@
  <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
  <p class="account-note" id="accountNote" role="status">O histórico de corridas continua salvo neste aparelho. A conta será usada para recuperar o Premium.</p>
 </section>
-<section class="panel preference-panel"><div class="section-head"><div><span class="step">☁</span><h2>Clima</h2></div></div><p class="account-copy">Escolha se deseja manter a previsão do tempo no aplicativo.</p><label class="preference-toggle"><span><strong>Mostrar previsão do tempo</strong><small>Exibe ou oculta a aba Clima.</small></span><input type="checkbox" id="weatherEnabled" checked></label></section><section class="panel"><div class="section-head"><div><span class="step">03</span><h2>Custos da moto</h2></div><button class="text-btn" id="settingsBtn2">Editar</button></div><div class="settings-summary" id="settingsSummary"></div></section>
+<section class="panel preference-panel"><div class="section-head"><div><span class="step">☁</span><h2>Clima</h2></div></div><p class="account-copy">Escolha se deseja manter a previsão do tempo no aplicativo.</p><label class="preference-toggle"><span><strong>Mostrar previsão do tempo</strong><small>Exibe ou oculta a aba Clima.</small></span><input type="checkbox" id="weatherEnabled" checked></label></section>
 </div><section class="ad-container" id="adContainer" aria-label="Publicidade" hidden><span class="ad-label">PUBLICIDADE</span><div class="ad-content">Anúncio discreto</div></section>
 
 <footer>Roda no Lucro Motoboy <span>•</span> Seus dados ficam salvos neste aparelho.</footer>
