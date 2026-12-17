@@ -16,12 +16,12 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const fmtDate=s=>new Date(`${s}T12:00:00`).toLocaleDateString('pt-BR');
 function calc(km,rev){const fuel=km*settings.fuelPrice/settings.consumption,oil=km*settings.oilPerKm,maintenance=km*settings.maintenancePerKm,total=fuel+oil+maintenance;return{fuel,oil,maintenance,total,net:rev-total,perKm:km?(rev-total)/km:0}}
 function updateEstimate(){const km=number($('distance').value),rev=number($('revenue').value),c=calc(km,rev);$('fuelCost').textContent=money(c.fuel);$('oilCost').textContent=money(c.oil);$('maintenanceCost').textContent=money(c.maintenance);$('totalCost').textContent=money(c.total);$('netProfit').textContent=money(c.net);$('netProfit').style.color=c.net<0?'#ff9b91':'#8ce0b6';$('profitKm').textContent=money(c.perKm)}
-function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_settings',JSON.stringify(settings));if(premiumActive)renderReport()}
+function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_settings',JSON.stringify(settings));if(premiumActive)renderReport();scheduleCloudSync()}
 function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.startsWith(month));$('monthNet').textContent=money(current.reduce((s,t)=>s+t.net,0));$('monthKm').textContent=`${current.reduce((s,t)=>s+t.km,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} km`;$('monthCosts').textContent=money(current.reduce((s,t)=>s+t.total,0));$('historyList').innerHTML=trips.length?trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(t=>`<article class="trip"><div class="trip-top"><span class="trip-date">${fmtDate(t.date)} · ${t.km.toLocaleString('pt-BR')} km</span><strong class="trip-net" style="color:${t.net<0?'#b34c4c':'#08794b'}">${money(t.net)}</strong></div><div class="trip-meta">Faturamento ${money(t.revenue)} · Custos ${money(t.total)}${t.notes?` · ${escapeHtml(t.notes)}`:''}</div><div class="trip-actions"><button data-copy="${t.id}">Copiar WhatsApp</button><button class="delete" data-delete="${t.id}">Excluir</button></div></article>`).join(''):'<div class="empty">Seus fechamentos salvos aparecerão aqui.</div>';
 $('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
 
 
-function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE)}
+function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);scheduleCloudSync()}
 function renderShift(){
  const active=!!activeShift;
  const locked=false;
@@ -174,6 +174,60 @@ function renderReport(){
  $('reportChart').innerHTML=rows.map(g=>'<div class="report-bar-group"><div class="report-bar-head"><strong>'+g.label+'</strong><span>Lucro '+money(g.net)+'</span></div><div class="report-bar-line"><span>Entrou</span><div class="report-track"><i class="report-bar revenue-bar" style="width:'+Math.max(g.revenue?1:0,g.revenue/max*100)+'%"></i></div><b>'+money(g.revenue)+'</b></div><div class="report-bar-line"><span>Custos</span><div class="report-track"><i class="report-bar cost-bar" style="width:'+Math.max(g.costs?1:0,g.costs/max*100)+'%"></i></div><b>'+money(g.costs)+'</b></div></div>').join('');
 }
 
+
+let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false;
+const cloudSyncKey=userId=>'rnl_cloud_sync_v1_'+userId;
+function localSnapshot(){return {version:1,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),updatedAt:new Date().toISOString()}}
+function setCloudStatus(message){const el=$('accountNote');if(el)el.textContent=message}
+function scheduleCloudSync(){
+ if(!authSession?.access_token)return;
+ clearTimeout(cloudSyncTimer);
+ cloudSyncTimer=setTimeout(()=>syncCloudData(),700);
+}
+async function cloudRequest(method,body){
+ const url=SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
+ const response=await fetch(url,{method,headers:{...authHeaders(authSession.access_token),'Prefer':method==='POST'?'resolution=merge-duplicates,return=minimal':'return=representation'},...(body?{body:JSON.stringify(body)}:{})});
+ if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.message||'Falha ao sincronizar os dados.');}
+ return method==='GET'?response.json():null;
+}
+async function syncCloudData(){
+ if(!authSession?.access_token||cloudSyncBusy){cloudSyncPending=true;return}
+ cloudSyncBusy=true;cloudSyncPending=false;
+ try{
+  setCloudStatus('☁ Sincronizando seus dados com segurança...');
+  const rows=await cloudRequest('GET');
+  const remote=rows?.[0]?.data||null;
+  const marker=localStorage.getItem(cloudSyncKey(authSession.user.id));
+  let snapshot=localSnapshot();
+  if(remote){
+   const localHasContent=trips.length>0||!!activeShift;
+   if(!marker&&localHasContent){
+    const deleted=new Set([...(remote.deletedIds||[]),...(snapshot.deletedIds||[])].map(String));
+    const merged=new Map();
+    [...(remote.trips||[]),...trips].forEach(t=>{if(!deleted.has(String(t.id)))merged.set(String(t.id),t)});
+    snapshot={version:1,trips:[...merged.values()],settings,activeShift:activeShift||remote.activeShift||null,weatherEnabled,deletedIds:[...deleted],updatedAt:new Date().toISOString()};
+   }else{
+    snapshot={...remote,updatedAt:new Date().toISOString()};
+    trips=Array.isArray(remote.trips)?remote.trips:[];
+    settings={...defaults,...(remote.settings||{})};
+    activeShift=remote.activeShift||null;
+    weatherEnabled=remote.weatherEnabled!==false;
+    localStorage.setItem('rnl_trips',JSON.stringify(trips));
+    localStorage.setItem('rnl_settings',JSON.stringify(settings));
+    if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
+    localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));
+    localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(remote.deletedIds||[]));
+   }
+  }
+  const payload={user_id:authSession.user.id,data:snapshot,updated_at:new Date().toISOString()};
+  await cloudRequest('POST',payload);
+  localStorage.setItem(cloudSyncKey(authSession.user.id),'1');
+  render();renderShift();updateEstimate();updateAccountUI();
+  setCloudStatus('☁ Dados sincronizados. Seu histórico pode ser recuperado em outro aparelho ao entrar nesta conta.');
+ }catch(error){setCloudStatus('⚠ Dados mantidos neste aparelho. Sincronização pendente: '+error.message)}
+ finally{cloudSyncBusy=false;if(cloudSyncPending){cloudSyncPending=false;scheduleCloudSync()}}
+}
+
 function authHeaders(token){return {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(token||SUPABASE_KEY),'Content-Type':'application/json'}}
 async function authRequest(path,body){
  const response=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
@@ -185,7 +239,7 @@ function updateAccountUI(){
  const logged=!!authSession?.access_token;
  $('accountState').textContent=logged?(authSession.user?.email||'Conectado'):'Não conectado';
  $('accountOpenBtn').hidden=logged;$('accountLogoutBtn').hidden=!logged;
- $('accountNote').textContent=logged?'Conta conectada. O Premium desta conta poderá ser restaurado após validação do pagamento.':'O histórico continua salvo neste aparelho. A conta será usada para recuperar o Premium.';
+ $('accountNote').textContent=logged?'Conta conectada. Seus dados serão sincronizados com a nuvem.':'O aplicativo funciona sem conta, mas entrar permite recuperar seus dados e o Premium em outro aparelho.';
 }
 function setModalNote(msg){$('accountModalNote').textContent=msg}
 function setAccountMode(mode){
@@ -220,7 +274,7 @@ async function completeEmailConfirmation(url){
   if(!response.ok)throw new Error(user.message||'Não foi possível validar o e-mail.');
   authSession={access_token:accessToken,refresh_token:refreshToken,user,token_type:params.get('token_type')||'bearer',expires_in:Number(params.get('expires_in')||3600),expires_at:Math.floor(Date.now()/1000)+Number(params.get('expires_in')||3600)};
   localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));
-  await checkPremium();updateAccountUI();updatePremiumUI();
+  await checkPremium();await syncCloudData();updateAccountUI();updatePremiumUI();
   openAccount();
   if(params.get('type')==='recovery'){
    $('accountForm').hidden=true;$('accountForgotBtn').hidden=true;
@@ -238,11 +292,17 @@ async function restoreAuth(){
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:authSession.refresh_token})});
   if(!response.ok)throw new Error('Sessão expirada');
-  authSession=await response.json();localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));await checkPremium();
+  authSession=await response.json();localStorage.setItem(AUTH_STORE,JSON.stringify(authSession));await checkPremium();await syncCloudData();
  }catch{authSession=null;localStorage.removeItem(AUTH_STORE)}
  updateAccountUI();
 }
 $('accountOpenBtn').onclick=openAccount;$('accountCloseBtn').onclick=closeAccount;
+$('googleLoginBtn').onclick=()=>{
+ const redirect=encodeURIComponent(AUTH_REDIRECT_URL);
+ const url=SUPABASE_URL+'/auth/v1/authorize?provider=google&flow_type=implicit&redirect_to='+redirect;
+ setModalNote('Abrindo o Google para autenticação...');
+ window.location.href=url;
+};
 $('accountModal').addEventListener('click',e=>{if(e.target===$('accountModal'))closeAccount()});
 $('accountLoginMode').onclick=()=>setAccountMode('login');$('accountSignupMode').onclick=()=>setAccountMode('signup');
 $('accountShowPassword').onchange=e=>{$('accountPassword').type=e.target.checked?'text':'password';$('accountPasswordConfirm').type=e.target.checked?'text':'password'};
@@ -253,13 +313,13 @@ $('accountForm').addEventListener('submit',async e=>{
  try{
   if(accountMode==='signup'){
    const data=await authRequest('signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{email,password});
-   if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();updatePremiumUI();closeAccount();toast('Conta criada com sucesso.')}
+   if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();await syncCloudData();updateAccountUI();updatePremiumUI();closeAccount();toast('Conta criada com sucesso.')}
    else{setModalNote('Cadastro iniciado. Abra o e-mail enviado e toque em Confirmar cadastro. O aplicativo será aberto para concluir a confirmação. Depois, entre com seu e-mail e senha.')}
   }else{
    const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:authHeaders(),body:JSON.stringify({email,password})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.msg||data.message||data.error_description||'E-mail ou senha inválidos.');
-   authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();updateAccountUI();updatePremiumUI();closeAccount();toast('Login realizado.');
+   authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();await syncCloudData();updateAccountUI();updatePremiumUI();closeAccount();toast('Login realizado.');
   }
  }catch(err){setModalNote(err.message)}
  finally{$('accountSubmitBtn').disabled=false}
@@ -286,7 +346,7 @@ $('recoverySaveBtn').addEventListener('click',async()=>{
  }catch(error){setModalNote(error.message)}
  finally{$('recoverySaveBtn').disabled=false}
 });
-$('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();updatePremiumUI();toast('Você saiu da conta.')};
+$('accountLogoutBtn').onclick=()=>{authSession=null;premiumActive=false;localStorage.removeItem(AUTH_STORE);updateAccountUI();updatePremiumUI();toast('Você saiu da conta. Os dados locais foram preservados.')};
 const premiumBtn=$('premiumBtn');
 let currentPaymentId=null,paymentPoll=null;
 function showPayment(message){$('pixPanel').hidden=false;$('pixStatus').textContent=message}
@@ -351,7 +411,7 @@ $('pixCopyBtn').addEventListener('click',async()=>{
 $('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
 const weatherToggle=$('weatherEnabled');
-if(weatherToggle){weatherToggle.checked=weatherEnabled;const weatherTab=document.querySelector('[data-tab="weather"]');const weatherPage=document.querySelector('[data-page="weather"]');const applyWeather=()=>{weatherEnabled=weatherToggle.checked;localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));if(weatherTab)weatherTab.hidden=!weatherEnabled;if(weatherPage)weatherPage.hidden=!weatherEnabled;if(!weatherEnabled&&document.querySelector('[data-page="weather"].active'))activateTab('home')};weatherToggle.addEventListener('change',applyWeather);applyWeather();}
+if(weatherToggle){weatherToggle.checked=weatherEnabled;const weatherTab=document.querySelector('[data-tab="weather"]');const weatherPage=document.querySelector('[data-page="weather"]');const applyWeather=()=>{weatherEnabled=weatherToggle.checked;localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));scheduleCloudSync();if(weatherTab)weatherTab.hidden=!weatherEnabled;if(weatherPage)weatherPage.hidden=!weatherEnabled;if(!weatherEnabled&&document.querySelector('[data-page="weather"].active'))activateTab('home')};weatherToggle.addEventListener('change',applyWeather);applyWeather();}
 updateAccountUI();restoreAuth().then(()=>{updatePremiumUI();renderShift()});
 if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
 
