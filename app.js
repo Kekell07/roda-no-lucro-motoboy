@@ -1,5 +1,6 @@
 import { Geolocation } from '@capacitor/geolocation';
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { CapacitorPluginMlKitTextRecognition } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
 const $=id=>document.getElementById(id);
@@ -303,7 +304,7 @@ $('googleLoginBtn').onclick=()=>{
  const redirect=encodeURIComponent(AUTH_REDIRECT_URL);
  const url=SUPABASE_URL+'/auth/v1/authorize?provider=google&flow_type=implicit&redirect_to='+redirect;
  setModalNote('Abrindo o Google para autenticação...');
- window.location.href=url;
+ Browser.open({url}).catch(error=>setModalNote(error.message||'Não foi possível abrir o Google.'));
 };
 $('accountModal').addEventListener('click',e=>{if(e.target===$('accountModal'))closeAccount()});
 $('accountLoginMode').onclick=()=>setAccountMode('login');$('accountSignupMode').onclick=()=>setAccountMode('signup');
