@@ -1,10 +1,15 @@
 import { Geolocation } from '@capacitor/geolocation';
 import { App } from '@capacitor/app';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { TextRecognition } from '@pantrist/capacitor-plugin-ml-kit-text-recognition';
 const $=id=>document.getElementById(id);
 const defaults={fuelPrice:6.40,consumption:21,oilPerKm:0.035,maintenancePerKm:0.144};
 function readStore(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback}catch{return fallback}}
 let settings={...defaults,...readStore('rnl_settings',{})};
 let trips=readStore('rnl_trips',[]);if(!Array.isArray(trips))trips=[];
+const SHIFT_STORE='rnl_active_shift';
+let activeShift=readStore(SHIFT_STORE,null);
+let weatherEnabled=readStore('rnl_weather_enabled',true);
 const money=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
 const number=n=>Number(n)||0;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -15,6 +20,52 @@ function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localSto
 function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.startsWith(month));$('monthNet').textContent=money(current.reduce((s,t)=>s+t.net,0));$('monthKm').textContent=`${current.reduce((s,t)=>s+t.km,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} km`;$('monthCosts').textContent=money(current.reduce((s,t)=>s+t.total,0));$('historyList').innerHTML=trips.length?trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(t=>`<article class="trip"><div class="trip-top"><span class="trip-date">${fmtDate(t.date)} · ${t.km.toLocaleString('pt-BR')} km</span><strong class="trip-net" style="color:${t.net<0?'#b34c4c':'#08794b'}">${money(t.net)}</strong></div><div class="trip-meta">Faturamento ${money(t.revenue)} · Custos ${money(t.total)}${t.notes?` · ${escapeHtml(t.notes)}`:''}</div><div class="trip-actions"><button data-copy="${t.id}">Copiar WhatsApp</button><button class="delete" data-delete="${t.id}">Excluir</button></div></article>`).join(''):'<div class="empty">Seus fechamentos salvos aparecerão aqui.</div>';
 $('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
 
+
+function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE)}
+function renderShift(){
+ const active=!!activeShift;
+ $('shiftStartArea').hidden=active;$('shiftActiveArea').hidden=!active;
+ $('shiftState').textContent=active?'Em andamento':'Não iniciado';
+ $('shiftState').classList.toggle('is-active',active);
+ if(active){$('shiftStartedKm').textContent=Number(activeShift.startKm).toLocaleString('pt-BR')+' km';$('shiftStartedAt').textContent='Iniciado em '+new Date(activeShift.startedAt).toLocaleString('pt-BR');}
+ $('shiftPremiumHint').hidden=premiumActive;
+ document.querySelectorAll('.premium-photo-btn').forEach(b=>b.hidden=!premiumActive);
+}
+function startShift(){
+ const km=number($('shiftStartKm').value);
+ if($('shiftStartKm').value.trim()===''||km<0){toast('Informe o km inicial do painel.');return}
+ if(activeShift){toast('Já existe um turno em andamento.');return}
+ activeShift={startKm:km,startedAt:new Date().toISOString()};
+ persistShift();renderShift();$('shiftFeedback').textContent='Turno iniciado e salvo neste aparelho.';
+}
+function finishShift(){
+ if(!activeShift)return;
+ const endRaw=$('shiftEndKm').value, endKm=number(endRaw), revenue=number($('shiftRevenue').value);
+ if(endRaw.trim()===''||endKm<Number(activeShift.startKm)){toast('O km final precisa ser igual ou maior que o inicial.');return}
+ if($('shiftRevenue').value.trim()===''||revenue<0){toast('Informe o faturamento do turno.');return}
+ const km=endKm-Number(activeShift.startKm);if(km<=0){toast('A distância precisa ser maior que zero.');return}
+ const c=calc(km,revenue),t={id:Date.now(),date:today(),km,revenue,...c,notes:'Turno iniciado às '+new Date(activeShift.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+ trips.push(t);save();activeShift=null;persistShift();render();renderShift();$('shiftEndKm').value='';$('shiftRevenue').value='';$('shiftFeedback').textContent='Turno encerrado e registrado no histórico.';toast('Turno salvo com sucesso.');
+}
+$('startShiftBtn').addEventListener('click',startShift);
+$('finishShiftBtn').addEventListener('click',finishShift);
+async function readOdometerPhoto(){
+ if(!premiumActive){toast('O registro por foto é exclusivo do Premium.');return}
+ try{
+  const photo=await Camera.getPhoto({quality:90,allowEditing:false,resultType:CameraResultType.Base64,source:CameraSource.Camera});
+  if(!photo.base64String)throw new Error('A câmera não retornou a imagem.');
+  const result=await TextRecognition.detectText({base64Image:photo.base64String});
+  const candidates=(result.text.match(/\d[\d.,\s]{2,}/g)||[]).map(v=>Number(v.replace(/[.,\s]/g,''))).filter(v=>Number.isFinite(v)&&v>=0&&v<1000000);
+  if(!candidates.length){toast('Não consegui ler os números. Digite o km manualmente.');return}
+  const field=activeShift?'shiftEndKm':'shiftStartKm';
+  const candidate=candidates.sort((a,b)=>b-a)[0];
+  $(field).value=String(candidate);
+  $('shiftFeedback').textContent='Leitura sugerida: '+candidate.toLocaleString('pt-BR')+' km. Confira o valor antes de confirmar.';
+ }catch(error){toast(error.message||'Não foi possível ler a foto. Digite o km manualmente.')}
+}
+$('startPhotoBtn').addEventListener('click',readOdometerPhoto);
+$('endPhotoBtn').addEventListener('click',readOdometerPhoto);
+renderShift();
 const weatherDescription=code=>{if(code===0)return'céu limpo';if([1,2].includes(code))return'parcialmente nublado';if(code===3)return'nublado';if([45,48].includes(code))return'neblina';if([51,53,55].includes(code))return'garoa';if([56,57].includes(code))return'garoa congelante';if([61,63,65].includes(code))return'chuva';if([66,67].includes(code))return'chuva congelante';if([71,73,75,77].includes(code))return'neve';if([80,81,82].includes(code))return'chuva passageira';if([85,86].includes(code))return'neve passageira';if([95,96,99].includes(code))return'trovoadas';return'condição variável'};
 const weatherIcon=code=>{if(code===0)return'☀️';if([1,2].includes(code))return'🌤️';if([3,45,48].includes(code))return'☁️';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))return'🌧️';if([95,96,99].includes(code))return'⛈️';return'🌦️'};
 const weatherTime=s=>new Date(s).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -234,7 +285,9 @@ $('pixCopyBtn').addEventListener('click',async()=>{
 });
 $('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
-updateAccountUI();restoreAuth().then(updatePremiumUI);
+const weatherToggle=$('weatherEnabled');
+if(weatherToggle){weatherToggle.checked=weatherEnabled;const weatherTab=document.querySelector('[data-tab="weather"]');const weatherPage=document.querySelector('[data-page="weather"]');const applyWeather=()=>{weatherEnabled=weatherToggle.checked;localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));if(weatherTab)weatherTab.hidden=!weatherEnabled;if(weatherPage)weatherPage.hidden=!weatherEnabled;if(!weatherEnabled&&document.querySelector('[data-page="weather"].active'))activateTab('home')};weatherToggle.addEventListener('change',applyWeather);applyWeather();}
+updateAccountUI();restoreAuth().then(()=>{updatePremiumUI();renderShift()});
 if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
 
 function activateTab(name){
