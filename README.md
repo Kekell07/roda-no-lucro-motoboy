@@ -26,7 +26,7 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 O workflow está em `.github/workflows/android-apk.yml`. Abra a aba **Actions** no GitHub para acompanhar a compilação e baixar o artefato `roda-no-lucro-motoboy-apk-debug` quando a execução terminar.
 
 ## Monetização
-- Premium de R$ 14,90 em pagamento único, via Pix PagBank em ambiente Sandbox.
+- Premium de R$ 14,90 em pagamento único, via Pix PagBank em ambiente Sandbox.\n- Grátis: iniciar/encerrar turno manualmente, calcular custos, salvar fechamentos e consultar resumo mensal.\n- Premium: leitura de hodômetro por foto, exportação CSV e backup dos dados.
 - Edge Functions `rnl-create-pix` e `rnl-pagbank-webhook` implantadas no Supabase.
 - O webhook consulta o pedido diretamente no PagBank antes de liberar o Premium; o cliente não consegue conceder Premium alterando dados locais.
 - Para ativar os testes, configurar o segredo `PAGBANK_ACCESS_TOKEN` no Supabase com uma credencial Sandbox. A integração permanece em Sandbox até autorização explícita para produção.
