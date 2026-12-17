@@ -1,13 +1,12 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101820"><meta name="description" content="Controle os custos da moto, combustível, óleo, manutenção e lucro por entrega.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1218"><meta name="description" content="Controle os custos da moto, combustível, óleo, manutenção e lucro por entrega.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><title>Roda no Lucro Motoboy</title>
 </head>
 <body>
 <header class="topbar"><div class="brand"><div class="brand-icon">🏍️</div><div><strong>RODA NO LUCRO</strong><small>MOTOBOY</small></div></div><button class="icon-btn" id="settingsBtn" aria-label="Configurações">⚙</button></header>
-<main>
-<section class="hero"><div class="eyebrow">CONTROLE DE CORRIDAS</div><h1>Seu corre.<br><span>Suas contas no controle.</span></h1><p>Descubra quanto custa rodar e quanto realmente sobra.</p></section>
+<main><div class="tab-page active" id="tab-home" data-page="home"><section class="hero"><div class="eyebrow">CONTROLE DE CORRIDAS</div><h1>Seu corre.<br><span>Suas contas no controle.</span></h1><p>Descubra quanto custa rodar e quanto realmente sobra.</p></section>
 <section class="panel form-panel">
  <div class="section-head"><div><span class="step">01</span><h2>Novo fechamento</h2></div><span class="today" id="todayLabel"></span></div>
  <form id="tripForm">
@@ -20,7 +19,8 @@
  </form>
 </section>
 
-<section class="panel weather-panel" id="weatherSection">
+<section class="summary-grid"><article class="mini-card"><span>Este mês</span><strong id="monthNet">R$ 0,00</strong><small>Lucro líquido</small></article><article class="mini-card"><span>Quilometragem</span><strong id="monthKm">0 km</strong><small>Este mês</small></article><article class="mini-card"><span>Custos totais</span><strong id="monthCosts">R$ 0,00</strong><small>Este mês</small></article></section>
+</div><div class="tab-page" id="tab-weather" data-page="weather"><section class="panel weather-panel" id="weatherSection">
  <div class="section-head"><div><span class="step">☔</span><h2>Previsão de chuva</h2></div><span class="weather-updated" id="weatherUpdated">Consulte antes de sair</span></div>
  <p class="weather-intro">Veja a previsão da sua região para planejar seus turnos e evitar surpresas na rua.</p>
  <div class="weather-controls">
@@ -36,13 +36,8 @@
  </div>
  <div class="weather-credit">Previsão fornecida por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Consulte novamente antes de iniciar o turno.</div>
 </section>
-<section class="panel account-panel" id="accountSection">
- <div class="section-head"><div><span class="step">👤</span><h2>Sua conta</h2></div><span class="account-state" id="accountState">Não conectado</span></div>
- <p class="account-copy">Crie sua conta ou entre para vincular sua compra Premium e restaurar o acesso em outro aparelho.</p>
- <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
- <p class="account-note" id="accountNote" role="status">O histórico de corridas continua salvo neste aparelho. A conta será usada para recuperar o Premium.</p>
-</section>
-<section class="panel plans-panel" id="plansSection">
+</div><div class="tab-page" id="tab-history" data-page="history"><section class="panel history-panel"><div class="section-head"><div><span class="step">02</span><h2>Histórico</h2></div><div><button class="text-btn" id="backupBtn">Backup</button> <button class="text-btn" id="exportBtn">Exportar CSV</button></div></div><div id="historyList" class="history-list"><div class="empty">Seus fechamentos salvos aparecerão aqui.</div></div></section>
+</div><div class="tab-page" id="tab-plans" data-page="plans"><section class="panel plans-panel" id="plansSection">
  <div class="section-head"><div><span class="step">04</span><h2>Planos</h2></div><span class="plan-note">Você escolhe</span></div>
  <p class="plans-intro">Use o Roda no Lucro gratuitamente ou escolha o Premium para apoiar o projeto e usar o app sem anúncios.</p>
  <div class="billing-notice" id="premiumBillingNotice">Pagamento único de R$ 14,90. A liberação depende da confirmação do PagBank.</div>
@@ -60,12 +55,17 @@
  </div>
 
 </section>
-<section class="summary-grid"><article class="mini-card"><span>Este mês</span><strong id="monthNet">R$ 0,00</strong><small>Lucro líquido</small></article><article class="mini-card"><span>Quilometragem</span><strong id="monthKm">0 km</strong><small>Este mês</small></article><article class="mini-card"><span>Custos totais</span><strong id="monthCosts">R$ 0,00</strong><small>Este mês</small></article></section>
-<section class="panel history-panel"><div class="section-head"><div><span class="step">02</span><h2>Histórico</h2></div><div><button class="text-btn" id="backupBtn">Backup</button> <button class="text-btn" id="exportBtn">Exportar CSV</button></div></div><div id="historyList" class="history-list"><div class="empty">Seus fechamentos salvos aparecerão aqui.</div></div></section>
+</div><div class="tab-page" id="tab-settings" data-page="settings"><div class="settings-page-head"><span class="eyebrow">PREFERÊNCIAS DO APLICATIVO</span><h1>Configurações</h1><p>Conta, custos da moto e dados do aplicativo em um só lugar.</p></div><section class="panel account-panel" id="accountSection">
+ <div class="section-head"><div><span class="step">👤</span><h2>Sua conta</h2></div><span class="account-state" id="accountState">Não conectado</span></div>
+ <p class="account-copy">Crie sua conta ou entre para vincular sua compra Premium e restaurar o acesso em outro aparelho.</p>
+ <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
+ <p class="account-note" id="accountNote" role="status">O histórico de corridas continua salvo neste aparelho. A conta será usada para recuperar o Premium.</p>
+</section>
 <section class="panel"><div class="section-head"><div><span class="step">03</span><h2>Custos da moto</h2></div><button class="text-btn" id="settingsBtn2">Editar</button></div><div class="settings-summary" id="settingsSummary"></div></section>
-<section class="ad-container" id="adContainer" aria-label="Publicidade" hidden><span class="ad-label">PUBLICIDADE</span><div class="ad-content">Anúncio discreto</div></section>
+</div><section class="ad-container" id="adContainer" aria-label="Publicidade" hidden><span class="ad-label">PUBLICIDADE</span><div class="ad-content">Anúncio discreto</div></section>
+
 <footer>Roda no Lucro Motoboy <span>•</span> Seus dados ficam salvos neste aparelho.</footer>
-</main>
+</main><nav class="bottom-nav" aria-label="Navegação principal"><button class="nav-item active" type="button" data-tab="home"><span>⌂</span><small>Início</small></button><button class="nav-item" type="button" data-tab="weather"><span>☁</span><small>Clima</small></button><button class="nav-item" type="button" data-tab="history"><span>▤</span><small>Histórico</small></button><button class="nav-item" type="button" data-tab="plans"><span>◇</span><small>Planos</small></button><button class="nav-item" type="button" data-tab="settings"><span>⚙</span><small>Config.</small></button></nav>
 <div class="modal-backdrop" id="settingsModal" hidden><section class="modal"><div class="section-head"><div><span class="step">⚙</span><h2>Configurar custos</h2></div><button class="icon-btn" id="closeSettings">✕</button></div><p class="modal-help">Ajuste os valores conforme sua moto. Os próximos fechamentos usarão estas configurações.</p><form id="settingsForm">
 <div class="field"><label for="fuelPrice">Preço da gasolina (R$/litro)</label><input id="fuelPrice" type="number" min="0" step="0.01" required></div>
 <div class="field"><label for="consumption">Consumo médio (km/litro)</label><input id="consumption" type="number" min="0.1" step="0.1" required></div>
