@@ -39,7 +39,7 @@ function renderGoals(){
  const d=periodTotals(day,day),w=periodTotals(weekStart,day),m=periodTotals(monthStart,day);
  const goal=(key,actual)=>{const target=Math.max(0,Number(goals[key])||0),pct=target?Math.min(100,actual/target*100):0;return '<div class="goal-row"><div><span>'+({daily:'Hoje',weekly:'Esta semana',monthly:'Este mês'}[key])+'</span><strong>'+money(actual)+' / '+money(target)+'</strong></div><div class="goal-track"><i style="width:'+pct+'%"></i></div><small>'+Math.round(pct)+'% da meta</small></div>'};
  $('goalProgress').innerHTML=goal('daily',d.net)+goal('weekly',w.net)+(premium()?goal('monthly',m.net):'<p class="feature-lock">Meta mensal e projeção financeira completa no Premium.</p>');
- $('goalDaily').value=goals.daily??100;$('goalWeekly').value=goals.weekly??600;$('goalMonthly').value=goals.monthly??2500;
+ $('goalDaily').value=goals.daily??100;$('goalWeekly').value=goals.weekly??600;$('goalMonthly').value=goals.monthly??2500;$('goalMonthly').disabled=!premium();
  const daysLeft=Math.max(1,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate());
  const avg=m.net/Math.max(1,now.getDate()),projection=avg*(now.getDate()+daysLeft);
  $('monthlyProjection').textContent=premium()?'Projeção de lucro no mês: '+money(projection):'Projeção mensal disponível no Premium.';
@@ -89,7 +89,6 @@ window.rnlFilterTrips = list => list.filter(t=>{
  return (!searchText||hay.includes(searchText))&&(!searchFrom||t.date>=searchFrom)&&(!searchTo||t.date<=searchTo);
 }).sort((a,b)=>b.date.localeCompare(a.date)||Number(b.id)-Number(a.id));
 window.rnlRenderAdvancedHistory=renderHistoryFilter;
-window.rnlIsPremium=premium;
 window.rnlUpdateActiveVehicle=updateVehicleSettings;
 window.rnlRenderAdvanced=renderAll;
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -105,7 +104,9 @@ function importBackup(file){
  reader.onload=()=>{
   try{
    const data=JSON.parse(reader.result);
-   if(data.app!=='Roda no Lucro Motoboy'||!data.data||typeof data.data!=='object')throw new Error('Este arquivo não é um backup válido do Roda no Lucro.');
+   if(data.app!=='Roda no Lucro Motoboy')throw new Error('Este arquivo não é um backup válido do Roda no Lucro.');
+   if(!data.data&&Array.isArray(data.trips)){data.data={'rnl_trips':JSON.stringify(data.trips),'rnl_settings':JSON.stringify(data.settings||{}),'rnl_active_shift':null};}
+   if(!data.data||typeof data.data!=='object')throw new Error('O backup não contém dados reconhecidos.');
    const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
    const incoming=data.data;
    if(!Array.isArray(JSON.parse(incoming.rnl_trips||'[]')))throw new Error('O histórico do backup está inválido.');
