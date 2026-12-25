@@ -209,7 +209,8 @@ async function syncCloudData(forceLocal=false){
   const mergeById=(remoteList,localList)=>{const map=new Map();[...(remoteList||[]),...(localList||[])].forEach(x=>map.set(String(x.id),x));return [...map.values()]};
   const localHasSettings=JSON.stringify(local.settings)!==JSON.stringify(defaults);
   const mergedVehicles=mergeById(remote.vehicles||[],local.vehicles||[]);
-  const chosenVehicle=local.activeVehicleId||remote.activeVehicleId||mergedVehicles[0]?.id||'';
+  const localHasVehicleData=(local.trips||[]).length>0||!!local.activeShift||JSON.stringify(local.settings)!==JSON.stringify(defaults)||(local.vehicles||[]).length>1||(local.activeVehicleId&&local.activeVehicleId!=='vehicle-default');
+  const chosenVehicle=(localHasVehicleData?local.activeVehicleId:remote.activeVehicleId)||local.activeVehicleId||mergedVehicles[0]?.id||'';
   const mergedMaintenance=mergeById(remote.maintenance||[],local.maintenance||[]);
   const snapshot={
    version:2,
@@ -220,7 +221,7 @@ async function syncCloudData(forceLocal=false){
    deletedIds:[...deleted],
    vehicles:mergedVehicles,
    activeVehicleId:chosenVehicle,
-   goals:local.goals||remote.goals||{daily:100,weekly:600,monthly:2500},
+   goals:localStorage.getItem('rnl_goals')?local.goals:(remote.goals||{daily:100,weekly:600,monthly:2500}),
    maintenance:mergedMaintenance,
    updatedAt:new Date().toISOString()
   };
