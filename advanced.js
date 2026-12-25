@@ -77,7 +77,7 @@ function renderInsights(){
  const best=byDay.map((x,i)=>({...x,label:labels[i]})).filter(x=>x.count).sort((a,b)=>b.net-a.net)[0];
  $('insightSummary').textContent=best?'Seu melhor dia registrado é '+best.label+', com '+money(best.net)+' de lucro acumulado em '+best.count+' turno(s).':'Registre mais turnos para descobrir seus melhores dias.';
 }
-function renderAll(){renderGoals();renderVehicles();renderMaintenance();renderInsights()}
+function renderAll(){goals=read('rnl_goals',goals);vehicles=read('rnl_vehicles',vehicles);maintenance=read('rnl_maintenance',maintenance);activeVehicleId=localStorage.getItem('rnl_active_vehicle_id')||activeVehicleId;ensureVehicle();renderGoals();renderVehicles();renderMaintenance();renderInsights()}
 function renderHistoryFilter(){
  const q=$('historySearch')?.value?.trim().toLocaleLowerCase('pt-BR')||'';
  const from=$('historyFrom')?.value||'',to=$('historyTo')?.value||'';
