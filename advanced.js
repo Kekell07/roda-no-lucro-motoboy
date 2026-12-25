@@ -72,10 +72,14 @@ function renderMaintenance(){
 }
 function renderInsights(){
  const list=trips(),byDay=Array.from({length:7},()=>({net:0,count:0}));
+ const now=new Date(),monthStart=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01';
+ const previousEnd=new Date(now.getFullYear(),now.getMonth(),0),previousStart=new Date(previousEnd.getFullYear(),previousEnd.getMonth(),1);
+ const current=periodTotals(monthStart,today()),previous=periodTotals(previousStart.getFullYear()+'-'+String(previousStart.getMonth()+1).padStart(2,'0')+'-01',previousEnd.getFullYear()+'-'+String(previousEnd.getMonth()+1).padStart(2,'0')+'-'+String(previousEnd.getDate()).padStart(2,'0'));
+ const change=previous.net?((current.net-previous.net)/Math.abs(previous.net))*100:null;
  list.forEach(t=>{const d=new Date(t.date+'T12:00:00').getDay();byDay[d].net+=Number(t.net)||0;byDay[d].count++});
  const labels=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
  const best=byDay.map((x,i)=>({...x,label:labels[i]})).filter(x=>x.count).sort((a,b)=>b.net-a.net)[0];
- $('insightSummary').textContent=best?'Seu melhor dia registrado é '+best.label+', com '+money(best.net)+' de lucro acumulado em '+best.count+' turno(s).':'Registre mais turnos para descobrir seus melhores dias.';
+ $('insightSummary').textContent=(best?'Seu melhor dia registrado é '+best.label+', com '+money(best.net)+' de lucro acumulado em '+best.count+' turno(s).':'Registre mais turnos para descobrir seus melhores dias.')+' '+(change===null?'Ainda não há mês anterior comparável.':'Neste mês, o lucro está '+(change>=0?'+' : '')+change.toFixed(1).replace('.',',')+'% em relação ao mês anterior ('+money(previous.net)+').');
 }
 function renderAll(){goals=read('rnl_goals',goals);vehicles=read('rnl_vehicles',vehicles);maintenance=read('rnl_maintenance',maintenance);activeVehicleId=localStorage.getItem('rnl_active_vehicle_id')||activeVehicleId;ensureVehicle();renderGoals();renderVehicles();renderMaintenance();renderInsights()}
 function renderHistoryFilter(){
