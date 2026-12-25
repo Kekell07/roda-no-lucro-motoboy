@@ -105,6 +105,23 @@ jobs:
           PY
       - name: Sincronizar aplicativo
         run: npx cap sync android
+      - name: Definir versão Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          s,n=re.subn(r'versionCode\s+\d+', 'versionCode '+os.environ['GITHUB_RUN_NUMBER'], s, count=1)
+          if n!=1:
+              raise SystemExit('Não foi possível atualizar versionCode')
+          p.write_text(s)
+          PY
+      - name: Preservar chave de assinatura de desenvolvimento
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rnl-android-debug-keystore-v1
       - name: Gerar APK de teste
         working-directory: android
         run: ./gradlew assembleDebug
