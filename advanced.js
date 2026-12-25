@@ -123,7 +123,8 @@ function importBackup(file){
    ['rnl_vehicles','rnl_maintenance'].forEach(mergeArray);
    const deleted=[...new Set([...JSON.parse(incoming.rnl_deleted_trip_ids||'[]'),...JSON.parse(existing.rnl_deleted_trip_ids||'[]')].map(String))];
    localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(deleted));
-   if(existing.rnl_active_shift)localStorage.setItem('rnl_active_shift',existing.rnl_active_shift);
+   if(existing.rnl_active_shift)localStorage.setItem('rnl_active_shift',existing.rnl_active_shift);else if(existing.rnl_active_shift_updated_at)localStorage.removeItem('rnl_active_shift');
+   if(existing.rnl_active_shift_updated_at)localStorage.setItem('rnl_active_shift_updated_at',existing.rnl_active_shift_updated_at);
    if(existing.rnl_goals)localStorage.setItem('rnl_goals',existing.rnl_goals);
    if(existing.rnl_active_vehicle_id)localStorage.setItem('rnl_active_vehicle_id',existing.rnl_active_vehicle_id);
    goals=read('rnl_goals',goals);vehicles=read('rnl_vehicles',vehicles);maintenance=read('rnl_maintenance',maintenance);
