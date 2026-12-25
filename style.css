@@ -97,3 +97,6 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .backup-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0}
 .backup-actions button{width:100%}
 .backup-panel .account-note{font-size:11px;line-height:1.5}
+
+/* Identificação clara dos níveis de acesso em Metas e planejamento */
+.goal-access-guide{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 16px}.goal-access-guide>div{display:grid;gap:4px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#f8faf9}.goal-access-guide strong{font-size:11px}.goal-access-guide span{font-size:10px;color:var(--muted)}.goal-access-free strong{color:var(--green-dark)}.goal-access-premium strong{color:#96751e}.goal-plan-tag{display:inline-block;margin-left:4px;padding:3px 6px;border-radius:5px;font-size:8px;font-weight:850;vertical-align:middle}.goal-plan-tag.free{background:#e8f7f0;color:#08794b}.goal-plan-tag.premium{background:#fff6dc;color:#96751e}.goal-form input:disabled{background:#f2f4f3;color:#8b969b;cursor:not-allowed}
