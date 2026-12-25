@@ -93,3 +93,7 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
  body.print-report #reportPanel{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
  body.print-report .report-export-actions,body.print-report #reportLocked{display:none!important}
 }
+
+.backup-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0}
+.backup-actions button{width:100%}
+.backup-panel .account-note{font-size:11px;line-height:1.5}
