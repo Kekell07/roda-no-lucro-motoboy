@@ -101,10 +101,12 @@ window.rnlUpdateActiveVehicle=updateVehicleSettings;
 window.rnlRenderAdvanced=renderAll;
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function exportFullBackup(){
+ const status=$('backupStatus');if(status)status.textContent='Preparando seu arquivo de backup...';
  const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_active_shift_updated_at','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
  const data={app:'Roda no Lucro Motoboy',version:2,exportedAt:new Date().toISOString(),data:{}};
  keys.forEach(k=>{data.data[k]=localStorage.getItem(k)});
  download('backup-roda-no-lucro-'+today()+'.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ if(status)status.textContent='Backup criado em '+new Date().toLocaleString('pt-BR')+'. Confira a pasta Downloads e guarde uma cópia fora do celular.';
  toast('Backup completo criado. Guarde o arquivo em outro local.');
 }
 function importBackup(file){
@@ -133,6 +135,7 @@ function importBackup(file){
    if(existing.rnl_active_vehicle_id)localStorage.setItem('rnl_active_vehicle_id',existing.rnl_active_vehicle_id);
    goals=read('rnl_goals',goals);vehicles=read('rnl_vehicles',vehicles);maintenance=read('rnl_maintenance',maintenance);
    ensureVehicle();applyVehicle();renderAll();window.dispatchEvent(new CustomEvent('rnl:advanced-updated'));
+   if($('backupStatus'))$('backupStatus').textContent='Backup restaurado e mesclado em '+new Date().toLocaleString('pt-BR')+'.';
    toast('Backup importado e mesclado. Confira o histórico.');
    setTimeout(()=>location.reload(),500);
   }catch(error){toast(error.message||'Não foi possível importar o backup.')}
@@ -193,9 +196,10 @@ function init(){
  $('historySearch').addEventListener('input',()=>{renderHistoryFilter();if(window.rnlRenderApp)window.rnlRenderApp()});
  ['historyFrom','historyTo'].forEach(id=>$(id).addEventListener('change',()=>{renderHistoryFilter();if(window.rnlRenderApp)window.rnlRenderApp()}));
  $('historyClear').addEventListener('click',()=>{$('historySearch').value='';$('historyFrom').value='';$('historyTo').value='';renderHistoryFilter();if(window.rnlRenderApp)window.rnlRenderApp()});
- $('backupBtn').onclick=exportFullBackup;
- $('restoreBtn').onclick=()=>$('restoreFile').click();
- $('restoreFile').addEventListener('change',e=>{if(e.target.files?.[0])importBackup(e.target.files[0]);e.target.value=''});
+ const backupButtons=[$('backupBtn'),$('backupBtnSettings')].filter(Boolean);backupButtons.forEach(btn=>btn.addEventListener('click',exportFullBackup));
+ const restoreButtons=[$('restoreBtn'),$('restoreBtnSettings')].filter(Boolean);restoreButtons.forEach(btn=>btn.addEventListener('click',()=>{const picker=btn.id==='restoreBtnSettings'?$('restoreFileSettings'):$('restoreFile');picker?.click()}));
+ [$('restoreFile'),$('restoreFileSettings')].filter(Boolean).forEach(picker=>picker.addEventListener('change',e=>{if(e.target.files?.[0])importBackup(e.target.files[0]);e.target.value=''}));
+ $('syncNowBtn')?.addEventListener('click',async()=>{const status=$('backupStatus');if(status)status.textContent='Solicitando sincronização com a nuvem...';if(typeof window.rnlSyncNow==='function'){await window.rnlSyncNow();if(status)status.textContent='Solicitação de sincronização concluída. Confira também o status da conta acima.'}else{if(status)status.textContent='Entre na sua conta para sincronizar os dados.';toast('Entre na sua conta para sincronizar.')}});
  $('excelBtn').addEventListener('click',exportExcel);
  $('pdfBtn').addEventListener('click',exportPdf);
  $('voiceEntryBtn').addEventListener('click',voiceEntry);
