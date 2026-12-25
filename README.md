@@ -27,7 +27,7 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - As tabelas Premium, Pix e dados sincronizados têm RLS habilitado e acesso limitado aos registros do próprio usuário.
 - A tabela `rnl_user_data` guarda o snapshot sincronizado por usuário. O aparelho mantém a cópia local e envia alterações quando há conexão.
 - A migração `20261217041000_rnl_cloud_user_data_sync.sql` cria a tabela de sincronização.
-- Adicionar `rodanolucro://auth/callback` às Redirect URLs permitidas no Supabase Auth.
+- No Supabase Auth, configurar a Site URL com o endereço HTTPS real do site publicado (nunca localhost em produção) e adicionar às Redirect URLs permitidas o domínio publicado (`https://SEU-DOMINIO/**`) e `rodanolucro://auth/callback` para o Android. O navegador retorna à própria origem publicada; o Android usa o deep link.
 - O segredo privado `PAGBANK_ACCESS_TOKEN` precisa ser cadastrado no projeto novo para ativar o Pix Sandbox.
 - As contas antigas não foram copiadas; a autenticação nova começa separada.
 
