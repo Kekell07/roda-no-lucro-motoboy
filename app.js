@@ -126,7 +126,7 @@ $('tripForm').addEventListener('submit',e=>{e.preventDefault();const km=number($
 $('historyList').addEventListener('click',e=>{const copy=e.target.dataset.copy,del=e.target.dataset.delete;if(copy){const t=trips.find(x=>x.id===Number(copy));if(t)copyText(whatsappText(t))}if(del){if(confirm('Excluir este fechamento?')){const deleted=readStore('rnl_deleted_trip_ids',[]);deleted.push(Number(del));localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify([...new Set(deleted.map(Number))]));trips=trips.filter(x=>x.id!==Number(del));save();render();toast('Fechamento excluído')}}});
 function openSettings(){for(const k of Object.keys(defaults))$(k).value=settings[k];$('settingsModal').hidden=false}function closeSettings(){$('settingsModal').hidden=true}
 $('settingsBtn').onclick=openSettings;$('settingsBtn2').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}if(window.rnlUpdateActiveVehicle)window.rnlUpdateActiveVehicle(settings);save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
 $('resetSettings').onclick=()=>{settings={...defaults};openSettings();toast('Valores padrão restaurados')};
 $('exportBtn').onclick=()=>{if(!requirePremium('Exportação CSV'))return;if(!trips.length){toast('Ainda não há fechamentos');return}const rows=[['Data','Distância km','Faturamento','Gasolina','Óleo','Manutenção','Custos totais','Lucro líquido','Observações'],...trips.map(t=>[t.date,t.km,t.revenue,t.fuel,t.oil,t.maintenance,t.total,t.net,t.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='roda-no-lucro-historico.csv';a.click();URL.revokeObjectURL(url);toast('Histórico exportado')};
 $('backupBtn').onclick=()=>{if(!requirePremium('Backup dos dados'))return;const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
@@ -140,7 +140,7 @@ const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
 let authSession=readStore(AUTH_STORE,null);
 let accountMode='login';
 let premiumActive=false;window.rnlIsPremium=()=>premiumActive;
-window.addEventListener('rnl:vehicle-settings',e=>{const v=e.detail;if(!v)return;settings={fuelPrice:Number(v.fuelPrice),consumption:Number(v.consumption),oilPerKm:Number(v.oilPerKm),maintenancePerKm:Number(v.maintenancePerKm)};localStorage.setItem('rnl_settings',JSON.stringify(settings));render();updateEstimate();});
+window.addEventListener('rnl:vehicle-settings',e=>{const v=e.detail;if(!v)return;settings={fuelPrice:Number(v.fuelPrice),consumption:Number(v.consumption),oilPerKm:Number(v.oilPerKm),maintenancePerKm:Number(v.maintenancePerKm)};localStorage.setItem('rnl_settings',JSON.stringify(settings));render();updateEstimate();scheduleCloudSync();});
 function reportDate(value){const [y,m,d]=value.split('-').map(Number);return new Date(y,m-1,d)}
 function reportDateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
 function renderReport(){
@@ -238,7 +238,7 @@ async function syncCloudData(forceLocal=false){
   await cloudRequest('POST',payload);
   localStorage.setItem(cloudSyncKey(authSession.user.id),'1');
   localStorage.setItem('rnl_local_updated_at',snapshot.updatedAt);
-  render();renderShift();updateEstimate();updateAccountUI();
+  render();renderShift();updateEstimate();updateAccountUI();if(window.rnlRenderAdvanced)window.rnlRenderAdvanced();
   setCloudStatus('☁ Dados sincronizados. '+trips.length+' turno(s) protegidos na nuvem.');
  }catch(error){setCloudStatus('⚠ Dados continuam neste aparelho. Sincronização pendente: '+error.message)}
  finally{cloudSyncBusy=false;if(cloudSyncPending){cloudSyncPending=false;scheduleCloudSync()}}
