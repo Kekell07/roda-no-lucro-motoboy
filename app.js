@@ -217,7 +217,7 @@ async function syncCloudData(forceLocal=false){
    version:2,
    trips:[...mergedTrips.values()],
    settings:localHasSettings?local.settings:{...defaults,...(remote.settings||{})},
-   activeShift:(local.activeShiftUpdatedAt&&(!remote.activeShiftUpdatedAt||Date.parse(local.activeShiftUpdatedAt)>=Date.parse(remote.activeShiftUpdatedAt)))?local.activeShift:(remote.activeShift||local.activeShift||null),
+   activeShift:local.activeShift||(local.activeShiftUpdatedAt&&(!remote.activeShiftUpdatedAt||Date.parse(local.activeShiftUpdatedAt)>=Date.parse(remote.activeShiftUpdatedAt))?null:(remote.activeShift||null)),
    activeShiftUpdatedAt:local.activeShiftUpdatedAt||remote.activeShiftUpdatedAt||'',
    weatherEnabled:localStorage.getItem('rnl_weather_enabled')!==null?local.weatherEnabled:remote.weatherEnabled!==false,
    deletedIds:[...deleted],
