@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { App } from '@capacitor/app';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -137,7 +138,12 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addE
 const SUPABASE_URL='https://cbhufhyolnxdbfsdjudo.supabase.co';
 const SUPABASE_KEY='sb_publishable_77AbOJDRGMk8fBoFSmaMvw_tedvQVJc';
 const AUTH_STORE='rnl_auth_session';
-const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
+const NATIVE_AUTH_REDIRECT_URL='rodanolucro://auth/callback';
+function authRedirectUrl(){
+ if(Capacitor.isNativePlatform())return NATIVE_AUTH_REDIRECT_URL;
+ // No navegador, retornar à própria origem publicada, nunca ao localhost fixo.
+ return window.location.origin+window.location.pathname;
+}
 let authSession=readStore(AUTH_STORE,null);
 let accountMode='login';
 let premiumActive=false;window.rnlIsPremium=()=>premiumActive;
@@ -307,7 +313,7 @@ async function completeEmailConfirmation(url){
   }
  }catch(error){openAccount();setModalNote(error.message||'Falha ao concluir a confirmação do e-mail.')}
 }
-App.addListener('appUrlOpen',({url})=>{if(url&&url.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(url)});
+App.addListener('appUrlOpen',({url})=>{if(url&&url.startsWith(NATIVE_AUTH_REDIRECT_URL))completeEmailConfirmation(url)});
 async function restoreAuth(){
  if(!authSession?.refresh_token){updateAccountUI();return}
  try{
@@ -327,7 +333,7 @@ $('accountForm').addEventListener('submit',async e=>{
  $('accountSubmitBtn').disabled=true;setModalNote('Aguarde...');
  try{
   if(accountMode==='signup'){
-   const data=await authRequest('signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{email,password});
+   const data=await authRequest('signup?redirect_to='+encodeURIComponent(authRedirectUrl()),{email,password});
    if(data.access_token){authSession=data;localStorage.setItem(AUTH_STORE,JSON.stringify(data));await checkPremium();await syncCloudData();updateAccountUI();updatePremiumUI();closeAccount();toast('Conta criada com sucesso.')}
    else{setModalNote('Cadastro iniciado. Abra o e-mail enviado e toque em Confirmar cadastro. O aplicativo será aberto para concluir a confirmação. Depois, entre com seu e-mail e senha.')}
   }else{
@@ -341,7 +347,7 @@ $('accountForm').addEventListener('submit',async e=>{
 });
 $('accountForgotBtn').onclick=async()=>{
  const email=$('accountEmail').value.trim();if(!email){setModalNote('Digite seu e-mail primeiro.');return}
- try{await authRequest('recover?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
+ try{await authRequest('recover?redirect_to='+encodeURIComponent(authRedirectUrl()),{email});setModalNote('Se o e-mail estiver cadastrado, você receberá instruções para redefinir a senha.')}
  catch(err){setModalNote(err.message)}
 };
 
@@ -430,7 +436,7 @@ const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
 const weatherToggle=$('weatherEnabled');
 if(weatherToggle){weatherToggle.checked=weatherEnabled;const weatherTab=document.querySelector('[data-tab="weather"]');const weatherPage=document.querySelector('[data-page="weather"]');const applyWeather=()=>{weatherEnabled=weatherToggle.checked;localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));scheduleCloudSync();if(weatherTab)weatherTab.hidden=!weatherEnabled;if(weatherPage)weatherPage.hidden=!weatherEnabled;if(!weatherEnabled&&document.querySelector('[data-page="weather"].active'))activateTab('home')};weatherToggle.addEventListener('change',applyWeather);applyWeather();}
 updateAccountUI();restoreAuth().then(()=>{updatePremiumUI();renderShift();if(window.rnlRenderAdvanced)window.rnlRenderAdvanced()});
-if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
+if(location.hash.includes('access_token=')||location.search.includes('access_token=')||location.search.includes('code='))completeEmailConfirmation(location.href);
 
 function activateTab(name){
  const allowed=['home','weather','history','management','plans','settings'];
