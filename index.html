@@ -120,6 +120,17 @@
  <div class="account-actions"><button class="primary-btn" id="accountOpenBtn" type="button">Entrar ou criar conta</button><button class="secondary-btn" id="accountLogoutBtn" type="button" hidden>Sair</button></div>
  <p class="account-note" id="accountNote" role="status">Seus dados ficam salvos neste aparelho e, quando conectado, também na nuvem. Entre na mesma conta para recuperá-los em outro celular.</p>
 </section>
+<section class="panel backup-panel" id="dataBackupSection">
+ <div class="section-head"><div><span class="step">🛡</span><h2>Backup e proteção dos dados</h2></div><span class="account-state">GRÁTIS</span></div>
+ <p class="account-copy">Salve uma cópia completa dos seus turnos, turno em andamento, configurações, metas, motos e manutenções. O backup é gratuito e fica no arquivo que você guardar.</p>
+ <div class="account-actions backup-actions">
+  <button class="primary-btn" id="backupBtnSettings" type="button">⬇ Fazer backup agora</button>
+  <button class="secondary-btn" id="restoreBtnSettings" type="button">Restaurar backup</button>
+  <button class="secondary-btn" id="syncNowBtn" type="button">☁ Sincronizar agora</button>
+ </div>
+ <input id="restoreFileSettings" type="file" accept="application/json,.json" hidden>
+ <p class="account-note" id="backupStatus" role="status">Recomendação: faça um backup antes de atualizar ou trocar de aparelho. Não desinstale o app antes de conferir o arquivo.</p>
+</section>
 <section class="panel preference-panel"><div class="section-head"><div><span class="step">☁</span><h2>Clima</h2></div></div><p class="account-copy">Escolha se deseja manter a previsão do tempo no aplicativo.</p><label class="preference-toggle"><span><strong>Mostrar previsão do tempo</strong><small>Exibe ou oculta a aba Clima.</small></span><input type="checkbox" id="weatherEnabled" checked></label></section>
 </div><section class="ad-container" id="adContainer" aria-label="Publicidade" hidden><span class="ad-label">PUBLICIDADE</span><div class="ad-content">Anúncio discreto</div></section>
 
