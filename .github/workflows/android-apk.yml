@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, feature/expansao-completa-2026-12-25 ]
 permissions:
   contents: read
 jobs:
@@ -25,10 +25,12 @@ jobs:
       - name: Preparar arquivos web e gerar bundle
         run: |
           mkdir -p www
-          cp index.html style.css manifest.webmanifest icon.svg www/
+          cp index.html style.css manifest.webmanifest icon.svg advanced.js roda-no-lucro-logo.png www/
           npx esbuild app.js --bundle --platform=browser --format=esm --outfile=www/app.bundle.js
       - name: Validar bundle JavaScript
-        run: node --check www/app.bundle.js
+        run: |
+          node --check www/app.bundle.js
+          node --check www/advanced.js
       - name: Criar projeto Android
         run: npx cap add android
       - name: Preparar ícone e tela de abertura da marca
@@ -103,6 +105,23 @@ jobs:
           PY
       - name: Sincronizar aplicativo
         run: npx cap sync android
+      - name: Definir versão Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          s,n=re.subn(r'versionCode\s+\d+', 'versionCode '+os.environ['GITHUB_RUN_NUMBER'], s, count=1)
+          if n!=1:
+              raise SystemExit('Não foi possível atualizar versionCode')
+          p.write_text(s)
+          PY
+      - name: Preservar chave de assinatura de desenvolvimento
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rnl-android-debug-keystore-v1
       - name: Gerar APK de teste
         working-directory: android
         run: ./gradlew assembleDebug

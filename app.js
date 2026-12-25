@@ -17,11 +17,12 @@ const fmtDate=s=>new Date(`${s}T12:00:00`).toLocaleDateString('pt-BR');
 function calc(km,rev){const fuel=km*settings.fuelPrice/settings.consumption,oil=km*settings.oilPerKm,maintenance=km*settings.maintenancePerKm,total=fuel+oil+maintenance;return{fuel,oil,maintenance,total,net:rev-total,perKm:km?(rev-total)/km:0}}
 function updateEstimate(){const km=number($('distance').value),rev=number($('revenue').value),c=calc(km,rev);$('fuelCost').textContent=money(c.fuel);$('oilCost').textContent=money(c.oil);$('maintenanceCost').textContent=money(c.maintenance);$('totalCost').textContent=money(c.total);$('netProfit').textContent=money(c.net);$('netProfit').style.color=c.net<0?'#ff9b91':'#8ce0b6';$('profitKm').textContent=money(c.perKm)}
 function save(){localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_settings',JSON.stringify(settings));if(premiumActive)renderReport();scheduleCloudSync()}
-function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.startsWith(month));$('monthNet').textContent=money(current.reduce((s,t)=>s+t.net,0));$('monthKm').textContent=`${current.reduce((s,t)=>s+t.km,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} km`;$('monthCosts').textContent=money(current.reduce((s,t)=>s+t.total,0));$('historyList').innerHTML=trips.length?trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(t=>`<article class="trip"><div class="trip-top"><span class="trip-date">${fmtDate(t.date)} · ${t.km.toLocaleString('pt-BR')} km</span><strong class="trip-net" style="color:${t.net<0?'#b34c4c':'#08794b'}">${money(t.net)}</strong></div><div class="trip-meta">Faturamento ${money(t.revenue)} · Custos ${money(t.total)}${t.notes?` · ${escapeHtml(t.notes)}`:''}</div><div class="trip-actions"><button data-copy="${t.id}">Copiar WhatsApp</button><button class="delete" data-delete="${t.id}">Excluir</button></div></article>`).join(''):'<div class="empty">Seus fechamentos salvos aparecerão aqui.</div>';
-$('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
+function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.startsWith(month));$('monthNet').textContent=money(current.reduce((s,t)=>s+t.net,0));$('monthKm').textContent=`${current.reduce((s,t)=>s+t.km,0).toLocaleString('pt-BR',{maximumFractionDigits:1})} km`;$('monthCosts').textContent=money(current.reduce((s,t)=>s+t.total,0));$('historyList').innerHTML=trips.length?(window.rnlFilterTrips?window.rnlFilterTrips(trips):trips.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)).map(t=>`<article class="trip"><div class="trip-top"><span class="trip-date">${fmtDate(t.date)} · ${t.km.toLocaleString('pt-BR')} km</span><strong class="trip-net" style="color:${t.net<0?'#b34c4c':'#08794b'}">${money(t.net)}</strong></div><div class="trip-meta">Faturamento ${money(t.revenue)} · Custos ${money(t.total)}${t.notes?` · ${escapeHtml(t.notes)}`:''}</div><div class="trip-actions"><button data-copy="${t.id}">Copiar WhatsApp</button><button class="delete" data-delete="${t.id}">Excluir</button></div></article>`).join(''):'<div class="empty">Seus fechamentos salvos aparecerão aqui.</div>';
+if(window.rnlRenderAdvancedHistory)window.rnlRenderAdvancedHistory();$('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
+window.rnlRenderApp=render;
 
-
-function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);scheduleCloudSync()}
+function persistShift(){localStorage.setItem('rnl_active_shift_updated_at',new Date().toISOString());if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
+  if(snapshot.activeShiftUpdatedAt)localStorage.setItem('rnl_active_shift_updated_at',snapshot.activeShiftUpdatedAt);scheduleCloudSync()}
 function renderShift(){
  const active=!!activeShift;
  const locked=false;
@@ -36,7 +37,7 @@ function startShift(){
  const km=number($('shiftStartKm').value);
  if($('shiftStartKm').value.trim()===''||km<0){toast('Informe o km inicial do painel.');return}
  if(activeShift){toast('Já existe um turno em andamento.');return}
- activeShift={startKm:km,startedAt:new Date().toISOString()};
+ activeShift={startKm:km,startedAt:new Date().toISOString(),vehicleId:localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default'};
  persistShift();renderShift();$('shiftFeedback').textContent='Turno iniciado e salvo neste aparelho.';
 }
 function finishShift(){
@@ -45,7 +46,7 @@ function finishShift(){
  if(endRaw.trim()===''||endKm<Number(activeShift.startKm)){toast('O km final precisa ser igual ou maior que o inicial.');return}
  if($('shiftRevenue').value.trim()===''||revenue<0){toast('Informe o faturamento do turno.');return}
  const km=endKm-Number(activeShift.startKm);if(km<=0){toast('A distância precisa ser maior que zero.');return}
- const c=calc(km,revenue),t={id:Date.now(),date:today(),km,revenue,...c,notes:'Turno iniciado às '+new Date(activeShift.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+ const c=calc(km,revenue),vehicleId=activeShift.vehicleId||localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default',vehicleName=(JSON.parse(localStorage.getItem('rnl_vehicles')||'[]').find(v=>v.id===vehicleId)||{}).name||'Minha moto',t={id:Date.now(),date:today(),km,startKm:Number(activeShift.startKm),endKm,revenue,...c,vehicleId,vehicleName,notes:'Turno iniciado às '+new Date(activeShift.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
  trips.push(t);save();activeShift=null;persistShift();render();renderShift();$('shiftEndKm').value='';$('shiftRevenue').value='';$('shiftFeedback').textContent='Turno encerrado e registrado no histórico.';toast('Turno salvo com sucesso.');
 }
 $('startShiftBtn').addEventListener('click',startShift);
@@ -121,15 +122,15 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function whatsappText(t){return `🏍️ FECHAMENTO ${fmtDate(t.date)}\n\n📍 Distância: ${t.km.toLocaleString('pt-BR')} km\n💰 Faturamento: ${money(t.revenue)}\n\nCustos estimados\n⛽ Gasolina: ${money(t.fuel)}\n🛢️ Óleo: ${money(t.oil)}\n🔧 Manutenção: ${money(t.maintenance)}\n\n✅ Resultado: ${money(t.net)}${t.notes?`\n\nObservações: ${t.notes}`:''}`}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
 async function copyText(text){try{await navigator.clipboard.writeText(text);toast('Fechamento copiado!')}catch{const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Fechamento copiado!')}}
-$('tripForm').addEventListener('submit',e=>{e.preventDefault();const km=number($('distance').value),revenue=number($('revenue').value);if(km<=0||revenue<0||!$('date').value){toast('Informe data, distância e faturamento');return}const c=calc(km,revenue);const t={id:Date.now(),date:$('date').value,km,revenue,...c,notes:$('notes').value.trim()};trips.push(t);save();render();$('tripForm').reset();$('date').value=today();updateEstimate();toast('Fechamento salvo no aparelho')});
+$('tripForm').addEventListener('submit',e=>{e.preventDefault();const km=number($('distance').value),revenue=number($('revenue').value);if(km<=0||revenue<0||!$('date').value){toast('Informe data, distância e faturamento');return}const c=calc(km,revenue),vehicleId=localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default',vehicleName=(JSON.parse(localStorage.getItem('rnl_vehicles')||'[]').find(v=>v.id===vehicleId)||{}).name||'Minha moto';const t={id:Date.now(),date:$('date').value,km,revenue,...c,vehicleId,vehicleName,notes:$('notes').value.trim()};trips.push(t);save();render();$('tripForm').reset();$('date').value=today();updateEstimate();toast('Fechamento salvo no aparelho')});
 ['distance','revenue'].forEach(id=>$(id).addEventListener('input',updateEstimate));
 $('historyList').addEventListener('click',e=>{const copy=e.target.dataset.copy,del=e.target.dataset.delete;if(copy){const t=trips.find(x=>x.id===Number(copy));if(t)copyText(whatsappText(t))}if(del){if(confirm('Excluir este fechamento?')){const deleted=readStore('rnl_deleted_trip_ids',[]);deleted.push(Number(del));localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify([...new Set(deleted.map(Number))]));trips=trips.filter(x=>x.id!==Number(del));save();render();toast('Fechamento excluído')}}});
 function openSettings(){for(const k of Object.keys(defaults))$(k).value=settings[k];$('settingsModal').hidden=false}function closeSettings(){$('settingsModal').hidden=true}
 $('settingsBtn').onclick=openSettings;$('settingsBtn2').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
+$('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}if(window.rnlUpdateActiveVehicle)window.rnlUpdateActiveVehicle(settings);save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
 $('resetSettings').onclick=()=>{settings={...defaults};openSettings();toast('Valores padrão restaurados')};
 $('exportBtn').onclick=()=>{if(!requirePremium('Exportação CSV'))return;if(!trips.length){toast('Ainda não há fechamentos');return}const rows=[['Data','Distância km','Faturamento','Gasolina','Óleo','Manutenção','Custos totais','Lucro líquido','Observações'],...trips.map(t=>[t.date,t.km,t.revenue,t.fuel,t.oil,t.maintenance,t.total,t.net,t.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='roda-no-lucro-historico.csv';a.click();URL.revokeObjectURL(url);toast('Histórico exportado')};
-$('backupBtn').onclick=()=>{if(!requirePremium('Backup dos dados'))return;const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
+// Backup e restauração são gratuitos; os controles são conectados em advanced.js.
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
@@ -139,7 +140,8 @@ const AUTH_STORE='rnl_auth_session';
 const AUTH_REDIRECT_URL='rodanolucro://auth/callback';
 let authSession=readStore(AUTH_STORE,null);
 let accountMode='login';
-let premiumActive=false;
+let premiumActive=false;window.rnlIsPremium=()=>premiumActive;
+window.addEventListener('rnl:vehicle-settings',e=>{const v=e.detail;if(!v)return;settings={fuelPrice:Number(v.fuelPrice),consumption:Number(v.consumption),oilPerKm:Number(v.oilPerKm),maintenancePerKm:Number(v.maintenancePerKm)};localStorage.setItem('rnl_settings',JSON.stringify(settings));render();updateEstimate();scheduleCloudSync();});
 function reportDate(value){const [y,m,d]=value.split('-').map(Number);return new Date(y,m-1,d)}
 function reportDateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
 function renderReport(){
@@ -177,14 +179,17 @@ function renderReport(){
 
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false;
 const cloudSyncKey=userId=>'rnl_cloud_sync_v1_'+userId;
-function localSnapshot(){return {version:1,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),updatedAt:readStore('rnl_local_updated_at',new Date(0).toISOString())}}
+function localSnapshot(){return {version:2,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),vehicles:readStore('rnl_vehicles',[]),activeVehicleId:localStorage.getItem('rnl_active_vehicle_id')||'',goals:readStore('rnl_goals',{daily:100,weekly:600,monthly:2500}),maintenance:readStore('rnl_maintenance',[]),activeShiftUpdatedAt:localStorage.getItem('rnl_active_shift_updated_at')||'',updatedAt:readStore('rnl_local_updated_at',new Date(0).toISOString())}}
 function setCloudStatus(message){const el=$('accountNote');if(el)el.textContent=message}
 function scheduleCloudSync(){
  localStorage.setItem('rnl_local_updated_at',new Date().toISOString());
  if(!authSession?.access_token)return;
+ setCloudStatus('☁ Alterações aguardando sincronização...');
  clearTimeout(cloudSyncTimer);
  cloudSyncTimer=setTimeout(()=>syncCloudData(true),700);
 }
+window.rnlScheduleCloudSync=scheduleCloudSync;
+window.rnlSyncNow=()=>syncCloudData(true);
 async function cloudRequest(method,body){
  const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
  const response=await fetch(url,{method,headers:{...authHeaders(authSession.access_token),'Prefer':method==='POST'?'resolution=merge-duplicates,return=minimal':'return=representation'},...(body?{body:JSON.stringify(body)}:{})});
@@ -192,41 +197,55 @@ async function cloudRequest(method,body){
  return method==='GET'?response.json():null;
 }
 async function syncCloudData(forceLocal=false){
- if(!authSession?.access_token||cloudSyncBusy){cloudSyncPending=true;return}
+ if(!authSession?.access_token){setCloudStatus('Entre na sua conta para sincronizar os dados.');return}
+ if(cloudSyncBusy){cloudSyncPending=true;return}
  cloudSyncBusy=true;cloudSyncPending=false;
  try{
-  setCloudStatus('☁ Sincronizando seus dados com segurança...');
+  setCloudStatus('☁ Sincronizando e preservando os dados deste aparelho...');
   const rows=await cloudRequest('GET');
-  const remote=rows?.[0]?.data||null;
-  const marker=localStorage.getItem(cloudSyncKey(authSession.user.id));
-  let snapshot=localSnapshot();
-  if(remote){
-   const localHasContent=trips.length>0||!!activeShift||JSON.stringify(settings)!==JSON.stringify(defaults)||weatherEnabled!==true||readStore('rnl_deleted_trip_ids',[]).length>0;
-   const localChangedAt=Date.parse(snapshot.updatedAt)||0,remoteChangedAt=Date.parse(rows[0].updated_at||remote.updatedAt||'')||0;
-   if(forceLocal||(!marker&&localHasContent)||(marker&&localChangedAt>remoteChangedAt)){
-    const deleted=new Set([...(remote.deletedIds||[]),...(snapshot.deletedIds||[])].map(String));
-    const merged=new Map();
-    [...(remote.trips||[]),...trips].forEach(t=>{if(!deleted.has(String(t.id)))merged.set(String(t.id),t)});
-    snapshot={version:1,trips:[...merged.values()],settings,activeShift:activeShift||remote.activeShift||null,weatherEnabled,deletedIds:[...deleted],updatedAt:new Date().toISOString()};trips=snapshot.trips;localStorage.setItem('rnl_trips',JSON.stringify(trips));localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(snapshot.deletedIds));
-   }else{
-    snapshot={...remote,updatedAt:new Date().toISOString()};
-    trips=Array.isArray(remote.trips)?remote.trips:[];
-    settings={...defaults,...(remote.settings||{})};
-    activeShift=remote.activeShift||null;
-    weatherEnabled=remote.weatherEnabled!==false;
-    localStorage.setItem('rnl_trips',JSON.stringify(trips));
-    localStorage.setItem('rnl_settings',JSON.stringify(settings));
-    if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
-    localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));
-    localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(remote.deletedIds||[]));localStorage.setItem('rnl_local_updated_at',rows[0].updated_at||remote.updatedAt||new Date().toISOString());
-   }
-  }
-  const payload={user_id:authSession.user.id,data:snapshot,updated_at:new Date().toISOString()};
+  const remote=rows?.[0]?.data||{};
+  const local=localSnapshot();
+  const deleted=new Set([...(remote.deletedIds||[]),...(local.deletedIds||[])].map(String));
+  const mergedTrips=new Map();
+  [...(remote.trips||[]),...(local.trips||[])].forEach(t=>{if(!deleted.has(String(t.id)))mergedTrips.set(String(t.id),t)});
+  const mergeById=(remoteList,localList)=>{const map=new Map();[...(remoteList||[]),...(localList||[])].forEach(x=>map.set(String(x.id),x));return [...map.values()]};
+  const localHasSettings=JSON.stringify(local.settings)!==JSON.stringify(defaults);
+  const localHasVehicleData=(local.trips||[]).length>0||!!local.activeShift||localHasSettings||(local.vehicles||[]).length>1||(local.activeVehicleId&&local.activeVehicleId!=='vehicle-default');
+  const mergedVehicles=localHasVehicleData?mergeById(remote.vehicles||[],local.vehicles||[]):mergeById(local.vehicles||[],remote.vehicles||[]);
+  const chosenVehicle=(localHasVehicleData?local.activeVehicleId:remote.activeVehicleId)||local.activeVehicleId||mergedVehicles[0]?.id||'';
+  const mergedMaintenance=mergeById(remote.maintenance||[],local.maintenance||[]);
+  const snapshot={
+   version:2,
+   trips:[...mergedTrips.values()],
+   settings:localHasSettings?local.settings:{...defaults,...(remote.settings||{})},
+   activeShift:local.activeShift||(local.activeShiftUpdatedAt&&(!remote.activeShiftUpdatedAt||Date.parse(local.activeShiftUpdatedAt)>=Date.parse(remote.activeShiftUpdatedAt))?null:(remote.activeShift||null)),
+   activeShiftUpdatedAt:local.activeShiftUpdatedAt||remote.activeShiftUpdatedAt||'',
+   weatherEnabled:localStorage.getItem('rnl_weather_enabled')!==null?local.weatherEnabled:remote.weatherEnabled!==false,
+   deletedIds:[...deleted],
+   vehicles:mergedVehicles,
+   activeVehicleId:chosenVehicle,
+   goals:localStorage.getItem('rnl_goals')?local.goals:(remote.goals||{daily:100,weekly:600,monthly:2500}),
+   maintenance:mergedMaintenance,
+   updatedAt:new Date().toISOString()
+  };
+  trips=snapshot.trips;settings={...defaults,...snapshot.settings};activeShift=snapshot.activeShift;weatherEnabled=snapshot.weatherEnabled;
+  localStorage.setItem('rnl_trips',JSON.stringify(trips));
+  localStorage.setItem('rnl_settings',JSON.stringify(settings));
+  if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
+  localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));
+   if(snapshot.activeShiftUpdatedAt)localStorage.setItem('rnl_active_shift_updated_at',snapshot.activeShiftUpdatedAt);
+  localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(snapshot.deletedIds));
+  localStorage.setItem('rnl_vehicles',JSON.stringify(snapshot.vehicles));
+  localStorage.setItem('rnl_active_vehicle_id',snapshot.activeVehicleId);
+  localStorage.setItem('rnl_goals',JSON.stringify(snapshot.goals));
+  localStorage.setItem('rnl_maintenance',JSON.stringify(snapshot.maintenance));
+  const payload={user_id:authSession.user.id,data:snapshot,updated_at:snapshot.updatedAt};
   await cloudRequest('POST',payload);
-  localStorage.setItem(cloudSyncKey(authSession.user.id),'1');localStorage.setItem('rnl_local_updated_at',snapshot.updatedAt||new Date().toISOString());
-  render();renderShift();updateEstimate();updateAccountUI();
-  setCloudStatus('☁ Dados sincronizados. Seu histórico pode ser recuperado em outro aparelho ao entrar nesta conta.');
- }catch(error){setCloudStatus('⚠ Dados mantidos neste aparelho. Sincronização pendente: '+error.message)}
+  localStorage.setItem(cloudSyncKey(authSession.user.id),'1');
+  localStorage.setItem('rnl_local_updated_at',snapshot.updatedAt);
+  render();renderShift();updateEstimate();updateAccountUI();if(window.rnlRenderAdvanced)window.rnlRenderAdvanced();
+  setCloudStatus('☁ Dados sincronizados. '+trips.length+' turno(s) protegidos na nuvem.');
+ }catch(error){setCloudStatus('⚠ Dados continuam neste aparelho. Sincronização pendente: '+error.message)}
  finally{cloudSyncBusy=false;if(cloudSyncPending){cloudSyncPending=false;scheduleCloudSync()}}
 }
 
@@ -241,7 +260,7 @@ function updateAccountUI(){
  const logged=!!authSession?.access_token;
  $('accountState').textContent=logged?(authSession.user?.email||'Conectado'):'Não conectado';
  $('accountOpenBtn').hidden=logged;$('accountLogoutBtn').hidden=!logged;
- $('accountNote').textContent=logged?'Conta conectada. Seus dados serão sincronizados com a nuvem.':'O aplicativo funciona sem conta, mas entrar permite recuperar seus dados e o Premium em outro aparelho.';
+ if(!logged){$('accountNote').textContent='O aplicativo funciona sem conta, mas entrar permite recuperar seus dados e o Premium em outro aparelho.';}else if(!$('accountNote').textContent.startsWith('☁')&&!$('accountNote').textContent.startsWith('⚠')){$('accountNote').textContent='Conta conectada. Verificando sincronização...';}
 }
 function setModalNote(msg){$('accountModalNote').textContent=msg}
 function setAccountMode(mode){
@@ -373,8 +392,10 @@ function updatePremiumUI(){
   $('premiumBillingNotice').textContent='Sua conta tem Premium ativo. O acesso poderá ser restaurado ao entrar novamente neste aparelho ou em outro.';
   $('adContainer').hidden=true;
   if(typeof renderShift==='function')renderShift();
+  if(window.rnlRenderAdvanced)window.rnlRenderAdvanced();
  }else{
   if(typeof renderShift==='function')renderShift();
+  if(window.rnlRenderAdvanced)window.rnlRenderAdvanced();
   premiumBtn.textContent='Comprar Premium por R$ 14,90';premiumBtn.disabled=false;
  }
 }
@@ -408,11 +429,11 @@ $('pixCheckBtn').addEventListener('click',refreshPayment);
 const adContainer=$('adContainer');if(adContainer)adContainer.hidden=true;
 const weatherToggle=$('weatherEnabled');
 if(weatherToggle){weatherToggle.checked=weatherEnabled;const weatherTab=document.querySelector('[data-tab="weather"]');const weatherPage=document.querySelector('[data-page="weather"]');const applyWeather=()=>{weatherEnabled=weatherToggle.checked;localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));scheduleCloudSync();if(weatherTab)weatherTab.hidden=!weatherEnabled;if(weatherPage)weatherPage.hidden=!weatherEnabled;if(!weatherEnabled&&document.querySelector('[data-page="weather"].active'))activateTab('home')};weatherToggle.addEventListener('change',applyWeather);applyWeather();}
-updateAccountUI();restoreAuth().then(()=>{updatePremiumUI();renderShift()});
+updateAccountUI();restoreAuth().then(()=>{updatePremiumUI();renderShift();if(window.rnlRenderAdvanced)window.rnlRenderAdvanced()});
 if(location.href.startsWith(AUTH_REDIRECT_URL))completeEmailConfirmation(location.href);
 
 function activateTab(name){
- const allowed=['home','weather','history','plans','settings'];
+ const allowed=['home','weather','history','management','plans','settings'];
  if(!allowed.includes(name))name='home';
  document.querySelectorAll('[data-page]').forEach(page=>page.classList.toggle('active',page.dataset.page===name));
  document.querySelectorAll('[data-tab]').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('active',active);button.setAttribute('aria-current',active?'page':'false')});

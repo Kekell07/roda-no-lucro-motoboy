@@ -56,3 +56,44 @@ body{padding-top:0;padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .shift-panel .shift-actions{display:grid;gap:9px;margin-top:5px}
 .shift-panel .shift-feedback,.shift-panel .premium-hint{font-size:11px;line-height:1.5;color:#75828a;margin:10px 0 0}
 .brand-icon{width:42px;height:42px;display:block;object-fit:contain;border-radius:11px;flex-shrink:0}
+
+
+/* Expansão de gestão, metas e oficina */
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bottom-nav .nav-item small{font-size:8px}
+.history-filters{display:grid;gap:8px;margin:0 0 13px}
+.history-filters input,.field select,#activeVehicle{width:100%;height:44px;border:1px solid #dce3e6;border-radius:10px;padding:0 11px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.history-filters .two-col{gap:8px}
+.goal-progress{display:grid;gap:12px;margin:14px 0}
+.goal-row{padding:12px;border:1px solid var(--line);border-radius:12px;background:#f8faf9}
+.goal-row>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.goal-row>div:first-child span{color:var(--muted)}
+.goal-row>div:first-child strong{font-size:11px}
+.goal-track{height:9px;background:#e5ece8;border-radius:20px;overflow:hidden;margin:9px 0 5px}
+.goal-track i{display:block;height:100%;background:var(--green);border-radius:20px}
+.goal-row small{font-size:10px;color:var(--muted)}
+.goal-form{border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
+.vehicle-list,.maintenance-list{display:grid;gap:8px;margin:12px 0}
+.vehicle-row,.maintenance-item{border:1px solid var(--line);border-radius:11px;padding:11px;display:grid;gap:5px}
+.vehicle-row{grid-template-columns:1fr auto;align-items:center}
+.vehicle-row strong,.maintenance-item strong{display:block;font-size:12px}
+.vehicle-row small,.maintenance-item small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.vehicle-row>span,.maintenance-item>b{font-size:10px;color:var(--green-dark);font-weight:750}
+.maintenance-item{grid-template-columns:1fr auto}
+.maintenance-item>small{grid-column:1/-1}
+.feature-lock{font-size:11px;line-height:1.5;color:#7b6b42;background:#fff9e9;padding:11px;border-radius:10px}
+.vehicle-form,.maintenance-form{border-top:1px solid var(--line);padding-top:13px;margin-top:12px}
+.voice-entry-btn{width:100%;margin-bottom:9px;background:#f1f5f3;color:#34473e}
+.report-export-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.report-export-actions button{font-size:11px;padding:0 8px}
+.insight-summary{font-size:13px;line-height:1.6;background:#f4f8f6;border-radius:12px;padding:13px}
+@media print{
+ body.print-report *{visibility:hidden!important}
+ body.print-report #reportPanel,body.print-report #reportPanel *{visibility:visible!important}
+ body.print-report #reportPanel{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
+ body.print-report .report-export-actions,body.print-report #reportLocked{display:none!important}
+}
+
+.backup-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0}
+.backup-actions button{width:100%}
+.backup-panel .account-note{font-size:11px;line-height:1.5}

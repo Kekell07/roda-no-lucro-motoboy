@@ -6,14 +6,20 @@ Aplicativo para motoboys acompanharem faturamento, custos operacionais e lucro l
 - Cálculo de gasolina, óleo e manutenção por quilômetro.
 - Histórico diário e resumo mensal.
 - Fechamento pronto para compartilhar no WhatsApp.
-- Exportação CSV e backup JSON.
+- Exportação CSV e backup JSON gratuito com restauração e mesclagem de dados.
+- Metas diárias e semanais gratuitas, com projeção mensal Premium.
+- Pesquisa e filtros por período no histórico.
+- Perfis de múltiplas motos no Premium, com custos independentes.
+- Oficina inteligente Premium com histórico de serviços e alertas por quilometragem.
+- Relatórios avançados com comparação mensal e exportação CSV, Excel e PDF.
+- Lançamento assistido por voz no Premium, quando o Android/WebView oferecer reconhecimento de fala.
 - Configurações editáveis para cada moto.
 - Funcionamento offline após o primeiro carregamento.
 - Tela comercial com planos Grátis e Premium.
 - Cadastro, login e recuperação de senha por e-mail.
 - Confirmação de e-mail, mostrar/ocultar senha e recuperação de senha.
 - Conta gratuita para todos; recursos Premium liberados somente após confirmação de compra e vinculados à conta.
-- Sincronização de histórico, configurações, turno ativo e exclusões entre aparelhos, mantendo cópia local para uso offline.
+- Sincronização de histórico, configurações, turno ativo, exclusões, metas, veículos e manutenções entre aparelhos, mantendo cópia local para uso offline.
 
 ## Backend exclusivo
 - Supabase: projeto `roda-no-lucro` (ref `cbhufhyolnxdbfsdjudo`), separado do backend Nossa Casa.
@@ -49,4 +55,4 @@ Os fechamentos, configurações, turno ativo e exclusões são mantidos localmen
 - Antes de comercializar a previsão do tempo, confirmar licença comercial do fornecedor de dados meteorológicos.
 
 ## Backups
-Criar um ZIP completo do repositório a cada atualização importante e anexá-lo à conversa com versão/data e commit correspondente.
+A ramificação `backup/pre-expansao-2026-12-25` preserva o código anterior à expansão. O backup JSON dentro do aplicativo inclui dados locais, perfis de motos, metas, turno ativo e histórico de manutenção. A restauração mescla os turnos existentes em vez de apagá-los.
