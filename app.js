@@ -37,7 +37,7 @@ function startShift(){
  const km=number($('shiftStartKm').value);
  if($('shiftStartKm').value.trim()===''||km<0){toast('Informe o km inicial do painel.');return}
  if(activeShift){toast('Já existe um turno em andamento.');return}
- activeShift={startKm:km,startedAt:new Date().toISOString()};
+ activeShift={startKm:km,startedAt:new Date().toISOString(),vehicleId:localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default'};
  persistShift();renderShift();$('shiftFeedback').textContent='Turno iniciado e salvo neste aparelho.';
 }
 function finishShift(){
@@ -46,7 +46,7 @@ function finishShift(){
  if(endRaw.trim()===''||endKm<Number(activeShift.startKm)){toast('O km final precisa ser igual ou maior que o inicial.');return}
  if($('shiftRevenue').value.trim()===''||revenue<0){toast('Informe o faturamento do turno.');return}
  const km=endKm-Number(activeShift.startKm);if(km<=0){toast('A distância precisa ser maior que zero.');return}
- const c=calc(km,revenue),vehicleId=localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default',vehicleName=(JSON.parse(localStorage.getItem('rnl_vehicles')||'[]').find(v=>v.id===vehicleId)||{}).name||'Minha moto',t={id:Date.now(),date:today(),km,revenue,...c,vehicleId,vehicleName,notes:'Turno iniciado às '+new Date(activeShift.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+ const c=calc(km,revenue),vehicleId=activeShift.vehicleId||localStorage.getItem('rnl_active_vehicle_id')||'vehicle-default',vehicleName=(JSON.parse(localStorage.getItem('rnl_vehicles')||'[]').find(v=>v.id===vehicleId)||{}).name||'Minha moto',t={id:Date.now(),date:today(),km,startKm:Number(activeShift.startKm),endKm,revenue,...c,vehicleId,vehicleName,notes:'Turno iniciado às '+new Date(activeShift.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
  trips.push(t);save();activeShift=null;persistShift();render();renderShift();$('shiftEndKm').value='';$('shiftRevenue').value='';$('shiftFeedback').textContent='Turno encerrado e registrado no histórico.';toast('Turno salvo com sucesso.');
 }
 $('startShiftBtn').addEventListener('click',startShift);
