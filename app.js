@@ -21,7 +21,8 @@ function render(){const month=today().slice(0,7),current=trips.filter(t=>t.date.
 if(window.rnlRenderAdvancedHistory)window.rnlRenderAdvancedHistory();$('settingsSummary').innerHTML=`<div class="setting-chip"><span>Gasolina</span><strong>${money(settings.fuelPrice)}/L</strong></div><div class="setting-chip"><span>Consumo médio</span><strong>${settings.consumption} km/L</strong></div><div class="setting-chip"><span>Reserva de óleo</span><strong>${money(settings.oilPerKm)}/km</strong></div><div class="setting-chip"><span>Manutenção</span><strong>${money(settings.maintenancePerKm)}/km</strong></div>`;}
 window.rnlRenderApp=render;
 
-function persistShift(){if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);scheduleCloudSync()}
+function persistShift(){localStorage.setItem('rnl_active_shift_updated_at',new Date().toISOString());if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
+  if(snapshot.activeShiftUpdatedAt)localStorage.setItem('rnl_active_shift_updated_at',snapshot.activeShiftUpdatedAt);scheduleCloudSync()}
 function renderShift(){
  const active=!!activeShift;
  const locked=false;
@@ -178,7 +179,7 @@ function renderReport(){
 
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false;
 const cloudSyncKey=userId=>'rnl_cloud_sync_v1_'+userId;
-function localSnapshot(){return {version:2,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),vehicles:readStore('rnl_vehicles',[]),activeVehicleId:localStorage.getItem('rnl_active_vehicle_id')||'',goals:readStore('rnl_goals',{daily:100,weekly:600,monthly:2500}),maintenance:readStore('rnl_maintenance',[]),updatedAt:readStore('rnl_local_updated_at',new Date(0).toISOString())}}
+function localSnapshot(){return {version:2,trips,settings,activeShift,weatherEnabled,deletedIds:readStore('rnl_deleted_trip_ids',[]),vehicles:readStore('rnl_vehicles',[]),activeVehicleId:localStorage.getItem('rnl_active_vehicle_id')||'',goals:readStore('rnl_goals',{daily:100,weekly:600,monthly:2500}),maintenance:readStore('rnl_maintenance',[]),activeShiftUpdatedAt:localStorage.getItem('rnl_active_shift_updated_at')||'',updatedAt:readStore('rnl_local_updated_at',new Date(0).toISOString())}}
 function setCloudStatus(message){const el=$('accountNote');if(el)el.textContent=message}
 function scheduleCloudSync(){
  localStorage.setItem('rnl_local_updated_at',new Date().toISOString());
@@ -216,7 +217,8 @@ async function syncCloudData(forceLocal=false){
    version:2,
    trips:[...mergedTrips.values()],
    settings:localHasSettings?local.settings:{...defaults,...(remote.settings||{})},
-   activeShift:local.activeShift||remote.activeShift||null,
+   activeShift:(local.activeShiftUpdatedAt&&(!remote.activeShiftUpdatedAt||Date.parse(local.activeShiftUpdatedAt)>=Date.parse(remote.activeShiftUpdatedAt)))?local.activeShift:(remote.activeShift||local.activeShift||null),
+   activeShiftUpdatedAt:local.activeShiftUpdatedAt||remote.activeShiftUpdatedAt||'',
    weatherEnabled:localStorage.getItem('rnl_weather_enabled')!==null?local.weatherEnabled:remote.weatherEnabled!==false,
    deletedIds:[...deleted],
    vehicles:mergedVehicles,
