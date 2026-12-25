@@ -216,7 +216,7 @@ async function syncCloudData(forceLocal=false){
    trips:[...mergedTrips.values()],
    settings:localHasSettings?local.settings:{...defaults,...(remote.settings||{})},
    activeShift:local.activeShift||remote.activeShift||null,
-   weatherEnabled:local.weatherEnabled!==undefined?local.weatherEnabled:remote.weatherEnabled!==false,
+   weatherEnabled:localStorage.getItem('rnl_weather_enabled')!==null?local.weatherEnabled:remote.weatherEnabled!==false,
    deletedIds:[...deleted],
    vehicles:mergedVehicles,
    activeVehicleId:chosenVehicle,
@@ -255,7 +255,7 @@ function updateAccountUI(){
  const logged=!!authSession?.access_token;
  $('accountState').textContent=logged?(authSession.user?.email||'Conectado'):'Não conectado';
  $('accountOpenBtn').hidden=logged;$('accountLogoutBtn').hidden=!logged;
- $('accountNote').textContent=logged?'Conta conectada. Seus dados serão sincronizados com a nuvem.':'O aplicativo funciona sem conta, mas entrar permite recuperar seus dados e o Premium em outro aparelho.';
+ if(!logged){$('accountNote').textContent='O aplicativo funciona sem conta, mas entrar permite recuperar seus dados e o Premium em outro aparelho.';}else if(!$('accountNote').textContent.startsWith('☁')&&!$('accountNote').textContent.startsWith('⚠')){$('accountNote').textContent='Conta conectada. Verificando sincronização...';}
 }
 function setModalNote(msg){$('accountModalNote').textContent=msg}
 function setAccountMode(mode){
