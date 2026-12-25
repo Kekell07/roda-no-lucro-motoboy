@@ -25,10 +25,11 @@ jobs:
       - name: Preparar arquivos web e gerar bundle
         run: |
           mkdir -p www
-          cp index.html style.css manifest.webmanifest icon.svg www/
+          cp index.html style.css manifest.webmanifest icon.svg advanced.js roda-no-lucro-logo.png www/
           npx esbuild app.js --bundle --platform=browser --format=esm --outfile=www/app.bundle.js
       - name: Validar bundle JavaScript
         run: node --check www/app.bundle.js
+          node --check www/advanced.js
       - name: Criar projeto Android
         run: npx cap add android
       - name: Preparar ícone e tela de abertura da marca
