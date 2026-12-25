@@ -17,6 +17,8 @@ function toast(message){const el=$('toast');if(el){el.textContent=message;el.cla
 function ensureVehicle(){
  if(!Array.isArray(vehicles))vehicles=[];
  if(!vehicles.length){const s=settings();vehicles=[{id:'vehicle-default',name:'Minha moto',...s,createdAt:new Date().toISOString()}];write('rnl_vehicles',vehicles);}
+ const runningShift=read('rnl_active_shift',null);
+ if(runningShift?.vehicleId&&vehicles.some(v=>v.id===runningShift.vehicleId))activeVehicleId=runningShift.vehicleId;
  if(!activeVehicleId||!vehicles.some(v=>v.id===activeVehicleId))activeVehicleId=vehicles[0].id;
  localStorage.setItem('rnl_active_vehicle_id',activeVehicleId);
 }
@@ -185,7 +187,7 @@ function addVehicle(e){
 function init(){
  ensureVehicle();applyVehicle();renderAll();
  $('goalForm').addEventListener('submit',e=>{e.preventDefault();goals={daily:Number($('goalDaily').value)||0,weekly:Number($('goalWeekly').value)||0,monthly:Number($('goalMonthly').value)||0};write('rnl_goals',goals);renderGoals();toast('Metas atualizadas.')});
- $('activeVehicle').addEventListener('change',e=>{if(!premium()&&vehicles.length>1){e.target.value=activeVehicleId;toast('Troca entre várias motos é exclusiva do Premium.');return}activeVehicleId=e.target.value;localStorage.setItem('rnl_active_vehicle_id',activeVehicleId);applyVehicle();renderVehicles();toast('Moto ativa alterada. Os próximos turnos usarão seus custos.')});
+ $('activeVehicle').addEventListener('change',e=>{if(read('rnl_active_shift',null)){e.target.value=activeVehicleId;toast('Encerre o turno antes de trocar de moto.');return}if(!premium()&&vehicles.length>1){e.target.value=activeVehicleId;toast('Troca entre várias motos é exclusiva do Premium.');return}activeVehicleId=e.target.value;localStorage.setItem('rnl_active_vehicle_id',activeVehicleId);applyVehicle();renderVehicles();toast('Moto ativa alterada. Os próximos turnos usarão seus custos.')});
  $('vehicleForm').addEventListener('submit',addVehicle);
  $('maintenanceForm').addEventListener('submit',addMaintenance);
  $('historySearch').addEventListener('input',()=>{renderHistoryFilter();if(window.rnlRenderApp)window.rnlRenderApp()});
