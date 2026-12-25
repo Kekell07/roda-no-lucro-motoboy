@@ -97,7 +97,7 @@ window.rnlUpdateActiveVehicle=updateVehicleSettings;
 window.rnlRenderAdvanced=renderAll;
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function exportFullBackup(){
- const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
+ const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_active_shift_updated_at','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
  const data={app:'Roda no Lucro Motoboy',version:2,exportedAt:new Date().toISOString(),data:{}};
  keys.forEach(k=>{data.data[k]=localStorage.getItem(k)});
  download('backup-roda-no-lucro-'+today()+'.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
