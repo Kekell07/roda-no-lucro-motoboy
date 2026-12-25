@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, feature/expansao-completa-2026-12-25 ]
 permissions:
   contents: read
 jobs:
