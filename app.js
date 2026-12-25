@@ -130,7 +130,7 @@ $('settingsBtn').onclick=openSettings;$('settingsBtn2').onclick=openSettings;$('
 $('settingsForm').addEventListener('submit',e=>{e.preventDefault();for(const k of Object.keys(defaults)){const v=number($(k).value);if(v<0||(k==='consumption'&&v===0)){toast('Confira os valores informados');return}settings[k]=v}if(window.rnlUpdateActiveVehicle)window.rnlUpdateActiveVehicle(settings);save();render();updateEstimate();closeSettings();toast('Configurações atualizadas')});
 $('resetSettings').onclick=()=>{settings={...defaults};openSettings();toast('Valores padrão restaurados')};
 $('exportBtn').onclick=()=>{if(!requirePremium('Exportação CSV'))return;if(!trips.length){toast('Ainda não há fechamentos');return}const rows=[['Data','Distância km','Faturamento','Gasolina','Óleo','Manutenção','Custos totais','Lucro líquido','Observações'],...trips.map(t=>[t.date,t.km,t.revenue,t.fuel,t.oil,t.maintenance,t.total,t.net,t.notes])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='roda-no-lucro-historico.csv';a.click();URL.revokeObjectURL(url);toast('Histórico exportado')};
-$('backupBtn').onclick=()=>{if(!requirePremium('Backup dos dados'))return;const data={app:'Roda no Lucro Motoboy',version:1,exportedAt:new Date().toISOString(),settings,trips};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backup-roda-no-lucro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup criado')};
+// Backup e restauração são gratuitos; os controles são conectados em advanced.js.
 $('todayLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});$('date').value=today();render();updateEstimate();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
@@ -189,6 +189,7 @@ function scheduleCloudSync(){
  cloudSyncTimer=setTimeout(()=>syncCloudData(true),700);
 }
 window.rnlScheduleCloudSync=scheduleCloudSync;
+window.rnlSyncNow=()=>syncCloudData(true);
 async function cloudRequest(method,body){
  const url=method==='GET'?SUPABASE_URL+'/rest/v1/rnl_user_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(authSession.user.id):SUPABASE_URL+'/rest/v1/rnl_user_data?on_conflict=user_id';
  const response=await fetch(url,{method,headers:{...authHeaders(authSession.access_token),'Prefer':method==='POST'?'resolution=merge-duplicates,return=minimal':'return=representation'},...(body?{body:JSON.stringify(body)}:{})});
@@ -232,6 +233,7 @@ async function syncCloudData(forceLocal=false){
   localStorage.setItem('rnl_settings',JSON.stringify(settings));
   if(activeShift)localStorage.setItem(SHIFT_STORE,JSON.stringify(activeShift));else localStorage.removeItem(SHIFT_STORE);
   localStorage.setItem('rnl_weather_enabled',JSON.stringify(weatherEnabled));
+   if(snapshot.activeShiftUpdatedAt)localStorage.setItem('rnl_active_shift_updated_at',snapshot.activeShiftUpdatedAt);
   localStorage.setItem('rnl_deleted_trip_ids',JSON.stringify(snapshot.deletedIds));
   localStorage.setItem('rnl_vehicles',JSON.stringify(snapshot.vehicles));
   localStorage.setItem('rnl_active_vehicle_id',snapshot.activeVehicleId);
