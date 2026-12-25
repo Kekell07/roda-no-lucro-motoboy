@@ -209,8 +209,8 @@ async function syncCloudData(forceLocal=false){
   [...(remote.trips||[]),...(local.trips||[])].forEach(t=>{if(!deleted.has(String(t.id)))mergedTrips.set(String(t.id),t)});
   const mergeById=(remoteList,localList)=>{const map=new Map();[...(remoteList||[]),...(localList||[])].forEach(x=>map.set(String(x.id),x));return [...map.values()]};
   const localHasSettings=JSON.stringify(local.settings)!==JSON.stringify(defaults);
-  const mergedVehicles=mergeById(remote.vehicles||[],local.vehicles||[]);
-  const localHasVehicleData=(local.trips||[]).length>0||!!local.activeShift||JSON.stringify(local.settings)!==JSON.stringify(defaults)||(local.vehicles||[]).length>1||(local.activeVehicleId&&local.activeVehicleId!=='vehicle-default');
+  const localHasVehicleData=(local.trips||[]).length>0||!!local.activeShift||localHasSettings||(local.vehicles||[]).length>1||(local.activeVehicleId&&local.activeVehicleId!=='vehicle-default');
+  const mergedVehicles=localHasVehicleData?mergeById(remote.vehicles||[],local.vehicles||[]):mergeById(local.vehicles||[],remote.vehicles||[]);
   const chosenVehicle=(localHasVehicleData?local.activeVehicleId:remote.activeVehicleId)||local.activeVehicleId||mergedVehicles[0]?.id||'';
   const mergedMaintenance=mergeById(remote.maintenance||[],local.maintenance||[]);
   const snapshot={
