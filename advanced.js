@@ -54,14 +54,16 @@ function renderVehicles(){
 }
 function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function currentOdometer(){
- const fromMaintenance=maintenance.reduce((m,x)=>Math.max(m,Number(x.odometer)||0),0);
- const fromShift=Number(read('rnl_active_shift',{})?.startKm)||0;
- return Math.max(fromMaintenance,fromShift);
+ const vehicleTrips=trips().filter(t=>!t.vehicleId||t.vehicleId===activeVehicleId);
+ const fromTrips=vehicleTrips.reduce((m,t)=>Math.max(m,Number(t.endKm)||0),0);
+ const fromMaintenance=maintenance.filter(x=>!x.vehicleId||x.vehicleId===activeVehicleId).reduce((m,x)=>Math.max(m,Number(x.odometer)||0),0);
+ const shift=read('rnl_active_shift',{}),fromShift=shift&&(!shift.vehicleId||shift.vehicleId===activeVehicleId)?Number(shift.startKm)||0:0;
+ return Math.max(fromTrips,fromMaintenance,fromShift);
 }
 function renderMaintenance(){
  const list=$('maintenanceList');if(!list)return;
  const current=currentOdometer();
- list.innerHTML=maintenance.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>{
+ list.innerHTML=maintenance.filter(item=>!item.vehicleId||item.vehicleId===activeVehicleId).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(item=>{
   const due=Number(item.intervalKm)>0?Number(item.odometer)+Number(item.intervalKm):0;
   const remaining=due?due-current:null;
   const status=remaining===null?'Sem intervalo':remaining<=0?'Revisão vencida':remaining<=300?'Próxima revisão':'Em dia';
@@ -170,7 +172,7 @@ function addMaintenance(e){
  e.preventDefault();if(!premium()){toast('Oficina inteligente é exclusiva do Premium.');return}
  const item=$('maintenanceItem').value.trim(),date=$('maintenanceDate').value,cost=Number($('maintenanceCostInput').value),odometer=Number($('maintenanceOdometer').value),intervalKm=Number($('maintenanceInterval').value)||0;
  if(!item||!date||cost<0||odometer<0){toast('Preencha os dados da manutenção.');return}
- maintenance.push({id:Date.now(),item,date,cost,odometer,intervalKm});
+ maintenance.push({id:Date.now(),item,date,cost,odometer,intervalKm,vehicleId:activeVehicleId,vehicleName:vehicles.find(v=>v.id===activeVehicleId)?.name||'Minha moto'});
  write('rnl_maintenance',maintenance);$('maintenanceForm').reset();renderMaintenance();toast('Manutenção registrada.');
 }
 function addVehicle(e){
