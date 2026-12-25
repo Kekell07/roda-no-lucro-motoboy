@@ -111,7 +111,7 @@ function importBackup(file){
    if(data.app!=='Roda no Lucro Motoboy')throw new Error('Este arquivo não é um backup válido do Roda no Lucro.');
    if(!data.data&&Array.isArray(data.trips)){data.data={'rnl_trips':JSON.stringify(data.trips),'rnl_settings':JSON.stringify(data.settings||{}),'rnl_active_shift':null};}
    if(!data.data||typeof data.data!=='object')throw new Error('O backup não contém dados reconhecidos.');
-   const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
+   const keys=['rnl_trips','rnl_settings','rnl_active_shift','rnl_active_shift_updated_at','rnl_weather_enabled','rnl_deleted_trip_ids','rnl_local_updated_at','rnl_vehicles','rnl_active_vehicle_id','rnl_goals','rnl_maintenance'];
    const incoming=data.data;
    if(!Array.isArray(JSON.parse(incoming.rnl_trips||'[]')))throw new Error('O histórico do backup está inválido.');
    if(!confirm('Importar o backup? Os registros serão mesclados com os dados atuais. Nenhum turno atual será apagado.'))return;
